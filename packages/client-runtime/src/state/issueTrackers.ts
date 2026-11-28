@@ -127,6 +127,7 @@ export function issueTrackerSummary(
       [
         msg("Not connected. Add your personal API key to list its issues."),
         msg("Not connected. Add your API token to list its issues."),
+        msg("Not connected. Add your password to list its issues."),
       ],
       resolve,
     );
@@ -146,6 +147,10 @@ export function issueTrackerSummary(
           ),
           msg(
             "Connected as {account} · no projects linked yet. Link one to a Jira project to list its issues.",
+            { account: tracker.account },
+          ),
+          msg(
+            "Connected as {account} · no projects linked yet. Link one to a Zentao product to list its issues.",
             { account: tracker.account },
           ),
         ],
