@@ -59,7 +59,7 @@ import { getCustomModelOptionsByInstance, selectsPlanAgent } from "../../modelSe
 import { providerInstanceEntriesFor } from "../../providerInstances";
 import { usePrimaryCloudLinkState } from "../../cloud/cloudLinkState";
 import { requestConfirmDialog } from "../../confirmDialog";
-import { webhookAddress } from "@t3tools/client-runtime/webhook-address";
+import { webhookAddress, webhookLanAddress } from "@t3tools/client-runtime/webhook-address";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -98,6 +98,8 @@ import {
   WEBHOOK_SIGNATURE_DEFAULTS,
   changeDraftProject,
   moveDraftToThread,
+  precheckDraftErrors,
+  precheckFromDraft,
   scheduleDraftErrors,
   scheduledTaskDestinationThreads,
   toDateTimeLocalValue,
@@ -215,6 +217,9 @@ const EMPTY_DRAFT: DraftState = {
   coalesceWindowSeconds: "",
   filters: [],
   savedFilters: [],
+  precheckEnabled: false,
+  precheckCommand: "",
+  precheckTimeoutSeconds: "",
 };
 
 function WebhookFiltersField({
@@ -901,6 +906,13 @@ function ScheduledTaskRow({
             <ScheduledTaskThreadLink environmentId={environmentId} threadId={task.threadId} />
           ) : null}
           {task.lastRunError ? <span className="text-destructive">{task.lastRunError}</span> : null}
+          {task.lastPrecheck !== undefined && task.lastPrecheck.exitCode !== 0 ? (
+            <span className="text-destructive">
+              {task.lastPrecheck.timedOut || task.lastPrecheck.exitCode === null
+                ? gt("Precheck did not finish")
+                : gt("Precheck exited {code}", { code: task.lastPrecheck.exitCode })}
+            </span>
+          ) : null}
         </div>
       }
       control={
@@ -1202,6 +1214,7 @@ function WebhookEndpointField({
     label: "scheduled task rotate webhook token",
   });
   const [rotating, setRotating] = useState(false);
+  const [lanMode, setLanMode] = useState(false);
   const endpoint = task?.webhook;
   if (!task || !endpoint) {
     return (
@@ -1210,7 +1223,9 @@ function WebhookEndpointField({
       </p>
     );
   }
-  const { address: url, copyable, note } = webhookAddress(endpoint, httpBaseUrl, messages);
+  const lan = webhookLanAddress(endpoint, messages);
+  const resolved = lanMode && lan !== null ? lan : webhookAddress(endpoint, httpBaseUrl, messages);
+  const { address: url, copyable, note } = resolved;
   const rotateUrl = async () => {
     const confirmed =
       (await requestConfirmDialog(
@@ -1235,6 +1250,25 @@ function WebhookEndpointField({
   };
   return (
     <div className="space-y-1.5">
+      {lan !== null && endpoint.url !== null ? (
+        <ToggleGroup
+          variant="outline"
+          size="sm"
+          aria-label={gt("Webhook address network")}
+          value={[lanMode ? "lan" : "relay"]}
+          onValueChange={(values) => {
+            const next = values[0];
+            if (next !== undefined) setLanMode(next === "lan");
+          }}
+        >
+          <Toggle value="relay">
+            <T>Public (relay)</T>
+          </Toggle>
+          <Toggle value="lan">
+            <T>Local network</T>
+          </Toggle>
+        </ToggleGroup>
+      ) : null}
       <div className="flex items-center gap-2">
         <Input
           readOnly
@@ -1263,7 +1297,9 @@ function WebhookEndpointField({
         </Button>
       </div>
       {note !== null ? <p className="text-xs text-muted-foreground">{note}</p> : null}
-      {endpoint.url !== null ? <WebhookDeliveryMode environmentId={environmentId} /> : null}
+      {endpoint.url !== null && !lanMode ? (
+        <WebhookDeliveryMode environmentId={environmentId} />
+      ) : null}
     </div>
   );
 }
@@ -1542,6 +1578,9 @@ function ScheduledTaskEditorForm({
     "webhookTasks",
     messages,
   );
+  // Older servers drop an unknown `precheck` silently, so hide the section where it cannot save.
+  const offersPrecheck =
+    environment?.serverConfig?.environment.capabilities.scheduledTaskPrecheck === true;
   const [draft, setDraft] = useState<DraftState>(() =>
     task
       ? taskToDraft(task)
@@ -1696,6 +1735,10 @@ function ScheduledTaskEditorForm({
       );
       return;
     }
+    const precheckErrors = precheckDraftErrors(draft);
+    for (const error of precheckErrors) reportFailure(error.title, error.description);
+    if (precheckErrors.length > 0) return;
+    const precheck = precheckFromDraft(draft);
     const workspaceStrategy: OrchestrationV2ThreadLaunchWorkspaceStrategy =
       draft.workspaceMode === "root"
         ? { type: "root" }
@@ -1724,6 +1767,7 @@ function ScheduledTaskEditorForm({
         draft.runtimeMode,
       interactionMode: draft.interactionMode,
       creationSource: "web",
+      ...(offersPrecheck ? { precheck } : {}),
     };
     // Lock before React renders, and keep successful creates locked until the form closes.
     submissionPending.current = true;
@@ -2376,6 +2420,84 @@ function ScheduledTaskEditorForm({
               </div>
             )}
           </div>
+
+          {offersPrecheck ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0 space-y-1">
+                  <Label htmlFor="scheduled-task-precheck">
+                    <T>Precheck</T>
+                  </Label>
+                  <p className="text-sm text-muted-foreground">
+                    <T>
+                      Run a script before each execution. The task runs only when it exits 0;
+                      otherwise the run is skipped and the schedule waits for the next one.
+                    </T>
+                  </p>
+                </div>
+                <Switch
+                  id="scheduled-task-precheck"
+                  checked={draft.precheckEnabled}
+                  onCheckedChange={(precheckEnabled) =>
+                    setDraft((current) => ({ ...current, precheckEnabled }))
+                  }
+                />
+              </div>
+              {draft.precheckEnabled ? (
+                <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+                  <Field
+                    label={gt("Command")}
+                    hint={gt("runs in the project folder")}
+                    htmlFor="scheduled-task-precheck-command"
+                  >
+                    <Input
+                      id="scheduled-task-precheck-command"
+                      placeholder={gt("e.g. curl -sf https://example.com/ready")}
+                      value={draft.precheckCommand}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          precheckCommand: event.target.value,
+                        }))
+                      }
+                    />
+                  </Field>
+                  <Field
+                    label={gt("Timeout")}
+                    hint={gt("seconds, optional")}
+                    htmlFor="scheduled-task-precheck-timeout"
+                  >
+                    <Input
+                      id="scheduled-task-precheck-timeout"
+                      type="number"
+                      nativeInput
+                      min={1}
+                      max={600}
+                      className="w-28"
+                      placeholder="60"
+                      value={draft.precheckTimeoutSeconds}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          precheckTimeoutSeconds: event.target.value,
+                        }))
+                      }
+                    />
+                  </Field>
+                </div>
+              ) : null}
+              {liveTask?.lastPrecheck && liveTask.lastPrecheck.exitCode !== 0 ? (
+                <p className="text-xs text-destructive" role="status">
+                  {gt("Last precheck failed: {reason}", {
+                    reason:
+                      liveTask.lastPrecheck.timedOut || liveTask.lastPrecheck.exitCode === null
+                        ? gt("it did not finish or could not run.")
+                        : gt("exit code {code}", { code: liveTask.lastPrecheck.exitCode }),
+                  })}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0 space-y-1">

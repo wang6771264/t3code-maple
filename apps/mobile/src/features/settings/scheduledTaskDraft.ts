@@ -5,6 +5,7 @@ import type {
   ProjectId,
   RuntimeMode,
   ScheduledTask,
+  ScheduledTaskPrecheck,
   ScheduledTaskThreadMode,
   ScheduledTaskUpsertSchedule,
   ScheduledTaskWebhookSignature,
@@ -198,6 +199,31 @@ export function scheduleFromDraft(draft: ScheduleDraft): ScheduledTaskUpsertSche
 }
 
 type Workspace = "worktree" | "root" | "existing_worktree";
+
+export type PrecheckDraft = {
+  readonly enabled: boolean;
+  readonly command: string;
+  readonly timeoutSeconds: string;
+};
+
+export const DEFAULT_PRECHECK: PrecheckDraft = {
+  enabled: false,
+  command: "",
+  timeoutSeconds: "",
+};
+
+/** The saved precheck, or null when the gate is off; an empty command clears it too. */
+export function precheckFromDraft(
+  draft: Pick<ScheduledTaskDraft, "precheck">,
+): ScheduledTaskPrecheck | null {
+  if (!draft.precheck.enabled || !draft.precheck.command.trim()) return null;
+  const seconds = draft.precheck.timeoutSeconds.trim();
+  return {
+    command: draft.precheck.command.trim(),
+    ...(seconds ? { timeoutSeconds: Number(seconds) } : {}),
+  };
+}
+
 export type ScheduledTaskDraft = {
   readonly task: ScheduledTask | null;
   readonly title: string;
@@ -214,6 +240,7 @@ export type ScheduledTaskDraft = {
   readonly enabled: boolean;
   readonly startFromOrigin: boolean;
   readonly runtimeMode: RuntimeMode;
+  readonly precheck: PrecheckDraft;
 };
 
 function draftSignature(draft: ScheduledTaskDraft): string {
@@ -244,6 +271,9 @@ function draftSignature(draft: ScheduledTaskDraft): string {
     draft.enabled,
     draft.startFromOrigin,
     draft.runtimeMode,
+    draft.precheck.enabled,
+    draft.precheck.command,
+    draft.precheck.timeoutSeconds,
   ]);
 }
 
@@ -306,6 +336,7 @@ export function createDraft(
     enabled: true,
     startFromOrigin: true,
     runtimeMode: "full-access",
+    precheck: DEFAULT_PRECHECK,
   };
 }
 
@@ -332,5 +363,16 @@ export function editDraft(task: ScheduledTask): ScheduledTaskDraft {
         ? (task.workspaceStrategy.startFromOrigin ?? false)
         : true,
     runtimeMode: task.runtimeMode,
+    precheck:
+      task.precheck === undefined
+        ? DEFAULT_PRECHECK
+        : {
+            enabled: true,
+            command: task.precheck.command,
+            timeoutSeconds:
+              task.precheck.timeoutSeconds === undefined
+                ? ""
+                : String(task.precheck.timeoutSeconds),
+          },
   };
 }

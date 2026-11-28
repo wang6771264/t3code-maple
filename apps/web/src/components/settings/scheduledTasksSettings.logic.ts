@@ -4,7 +4,9 @@ import {
   MAX_WEBHOOK_DELIVERY_AGE_MINUTES,
   type ProjectId,
   ScheduledTaskId,
+  SCHEDULED_TASK_PRECHECK_MAX_TIMEOUT_SECONDS,
   type ScheduledTask,
+  type ScheduledTaskPrecheck,
   type ScheduledTaskSchedule,
   type ScheduledTaskThreadMode,
   type ScheduledTaskUpsertSchedule,
@@ -152,6 +154,9 @@ export interface DraftState {
   readonly filters: ReadonlyArray<WebhookFilterDraft>;
   /** The filter rows the form opened with. */
   readonly savedFilters: ReadonlyArray<WebhookFilterDraft>;
+  readonly precheckEnabled: boolean;
+  readonly precheckCommand: string;
+  readonly precheckTimeoutSeconds: string;
 }
 
 export const WEBHOOK_SIGNATURE_DEFAULTS = {
@@ -159,6 +164,42 @@ export const WEBHOOK_SIGNATURE_DEFAULTS = {
   signatureEncoding: "hex",
   signaturePrefix: "sha256=",
 } as const;
+
+/** The saved precheck, or null when the gate is off; empty commands clear it too. */
+export function precheckFromDraft(draft: DraftState): ScheduledTaskPrecheck | null {
+  if (!draft.precheckEnabled || !draft.precheckCommand.trim()) return null;
+  const seconds = draft.precheckTimeoutSeconds.trim();
+  return {
+    command: draft.precheckCommand.trim(),
+    ...(seconds ? { timeoutSeconds: Number(seconds) } : {}),
+  };
+}
+
+export function precheckDraftErrors(draft: DraftState, resolve: MessageResolver = m) {
+  if (!draft.precheckEnabled) return [];
+  const errors: Array<{ title: string; description: string }> = [];
+  if (!draft.precheckCommand.trim())
+    errors.push({
+      title: resolve(msg("Invalid precheck")),
+      description: resolve(msg("Enter the command to run before each execution.")),
+    });
+  const seconds = draft.precheckTimeoutSeconds.trim();
+  if (
+    seconds &&
+    (!Number.isInteger(Number(seconds)) ||
+      Number(seconds) < 1 ||
+      Number(seconds) > SCHEDULED_TASK_PRECHECK_MAX_TIMEOUT_SECONDS)
+  )
+    errors.push({
+      title: resolve(msg("Invalid precheck")),
+      description: resolve(
+        msg("The timeout must be whole seconds from 1 to {max}.", {
+          max: SCHEDULED_TASK_PRECHECK_MAX_TIMEOUT_SECONDS,
+        }),
+      ),
+    });
+  return errors;
+}
 
 /** Formats a date as a `datetime-local` input value in the browser's time zone. */
 export function toDateTimeLocalValue(date: Date): string {
@@ -366,6 +407,10 @@ export function taskToDraft(task: ScheduledTask): DraftState {
         : "",
     filters,
     savedFilters: filters,
+    precheckEnabled: task.precheck !== undefined,
+    precheckCommand: task.precheck?.command ?? "",
+    precheckTimeoutSeconds:
+      task.precheck?.timeoutSeconds !== undefined ? String(task.precheck.timeoutSeconds) : "",
   };
 }
 

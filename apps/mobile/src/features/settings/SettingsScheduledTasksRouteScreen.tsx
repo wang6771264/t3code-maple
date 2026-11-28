@@ -61,7 +61,7 @@ import type { ComposerEditorSelection } from "../../components/ComposerEditor";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
-import { webhookAddress } from "@t3tools/client-runtime/webhook-address";
+import { webhookAddress, webhookLanAddress } from "@t3tools/client-runtime/webhook-address";
 import { tryCopyTextWithHaptic } from "../../lib/copyTextWithHaptic";
 import { usePreparedConnection } from "../../state/session";
 import { buildModelOptions } from "../../lib/modelOptions";
@@ -82,6 +82,7 @@ import {
   changeDraftProject,
   editDraft,
   parseIntervalMinutes,
+  precheckFromDraft,
   scheduledTaskDefaultModel,
   scheduleFromDraft,
   unbindDraftFromThread,
@@ -805,6 +806,8 @@ function TaskForm({
     config?.environment.capabilities.oneTimeSchedules === true ||
     draft.task?.schedule.type === "once";
   const offersThreadModes = config?.environment.capabilities.scheduledTaskThreadModes === true;
+  // Older servers drop an unknown `precheck` silently, so hide the section where it cannot save.
+  const offersPrecheck = config?.environment.capabilities.scheduledTaskPrecheck === true;
   const save = async () => {
     const current = readEditor();
     if (!current || current.environmentId !== environmentId) return;
@@ -880,6 +883,10 @@ function TaskForm({
       Dialog.alert(gt("Project unavailable"), gt("Choose a project in this environment."));
       return;
     }
+    if (offersPrecheck && draft.precheck.enabled && !draft.precheck.command.trim()) {
+      Dialog.alert(gt("Invalid precheck"), gt("Enter the command to run before each execution."));
+      return;
+    }
     const input: ScheduledTaskUpsertInput = {
       ...(draft.task ? { id: draft.task.id, requireExisting: true } : {}),
       title: draft.title.trim(),
@@ -906,6 +913,7 @@ function TaskForm({
         clampManagedRuntimeMode(config?.managedPolicy, draft.runtimeMode) ?? draft.runtimeMode,
       interactionMode: draft.task?.interactionMode ?? "default",
       creationSource: draft.task?.creationSource ?? "mobile",
+      ...(offersPrecheck ? { precheck: precheckFromDraft(draft) } : {}),
     };
     submissionPending.current = true;
     setSaving(true);
@@ -1470,6 +1478,70 @@ function TaskForm({
             />
           </View>
         </SettingsSection>
+        {offersPrecheck ? (
+          <SettingsSection title={gt("Precheck", { $context: "section heading, run gate" })}>
+            <View className="min-h-14 flex-row items-center gap-3 px-4 py-3">
+              <View className="min-w-0 flex-1 gap-1">
+                <Text textRole="body" className="text-foreground">
+                  <T>
+                    Run a script before each execution. Exit 0 runs the task; otherwise the run is
+                    skipped and the schedule waits for the next one.
+                  </T>
+                </Text>
+              </View>
+              <ThemedSwitch
+                accessibilityLabel={gt("Precheck enabled")}
+                value={draft.precheck.enabled}
+                disabled={saving || dictationPending}
+                onValueChange={(enabled) =>
+                  setDraft((current) => ({
+                    ...current,
+                    precheck: { ...current.precheck, enabled },
+                  }))
+                }
+              />
+            </View>
+            {draft.precheck.enabled ? (
+              <>
+                <FormField
+                  label={gt("Command", { $context: "precheck script" })}
+                  disabled={saving || dictationPending}
+                  value={draft.precheck.command}
+                  placeholder={gt("e.g. curl -sf https://example.com/ready")}
+                  borderTop
+                  onChange={(command) =>
+                    setDraft((current) => ({
+                      ...current,
+                      precheck: { ...current.precheck, command },
+                    }))
+                  }
+                />
+                <FormField
+                  label={gt("Timeout", { $context: "precheck, seconds" })}
+                  disabled={saving || dictationPending}
+                  value={draft.precheck.timeoutSeconds}
+                  placeholder={gt("60, optional")}
+                  borderTop
+                  onChange={(timeoutSeconds) =>
+                    setDraft((current) => ({
+                      ...current,
+                      precheck: { ...current.precheck, timeoutSeconds },
+                    }))
+                  }
+                />
+              </>
+            ) : null}
+            {draft.task?.lastPrecheck !== undefined && draft.task.lastPrecheck.exitCode !== 0 ? (
+              <Text className="border-t border-border-subtle px-4 py-3 text-sm text-danger-foreground">
+                {draft.task.lastPrecheck.timedOut || draft.task.lastPrecheck.exitCode === null
+                  ? gt("The last precheck did not finish or could not run.")
+                  : gt("The last precheck exited {code}.", {
+                      code: draft.task.lastPrecheck.exitCode,
+                    })}
+              </Text>
+            ) : null}
+          </SettingsSection>
+        ) : null}
         {draft.schedule.mode === "fixed_time" ? (
           <Text className="px-2 text-sm text-foreground-muted">
             <T>Time uses the environment's time zone, which may differ from your phone's.</T>
@@ -1519,6 +1591,7 @@ function WebhookScheduleDetails({
     preparedConnection._tag === "Some" ? preparedConnection.value.httpBaseUrl : null;
   const webhook = task?.schedule.type === "webhook" ? task.webhook : undefined;
   const resolved = webhook ? webhookAddress(webhook, httpBaseUrl, m) : null;
+  const lan = webhook ? webhookLanAddress(webhook, m) : null;
   return (
     <View className="gap-2 border-t border-border-subtle px-4 py-3">
       <Text className="text-sm text-foreground-muted">
@@ -1556,6 +1629,25 @@ function WebhookScheduleDetails({
           </Pressable>
           {resolved.note !== null ? (
             <Text className="text-sm text-foreground-muted">{resolved.note}</Text>
+          ) : null}
+          {lan !== null ? (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={gt("Copy LAN webhook URL")}
+                accessibilityHint={gt("Copies the URL to the clipboard")}
+                onPress={() => void tryCopyTextWithHaptic(lan.address)}
+                className="gap-1 border-t border-border-subtle pt-2 active:opacity-70"
+              >
+                <Text textRole="body" className="text-foreground">
+                  <T>Webhook URL (local network)</T>
+                </Text>
+                <Text className="text-sm text-foreground-muted" numberOfLines={2} selectable>
+                  {lan.address}
+                </Text>
+              </Pressable>
+              <Text className="text-sm text-foreground-muted">{lan.note}</Text>
+            </>
           ) : null}
           <Button
             label={rotating ? gt("Rotating…") : gt("Rotate URL")}

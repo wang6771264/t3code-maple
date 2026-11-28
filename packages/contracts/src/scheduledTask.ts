@@ -220,9 +220,37 @@ export type ScheduledTaskRunStatus = typeof ScheduledTaskRunStatus.Type;
 export const ScheduledTaskWebhookEndpoint = Schema.Struct({
   path: TrimmedNonEmptyString,
   url: Schema.NullOr(TrimmedNonEmptyString),
+  /** Direct address on this machine's LAN, when the server binds a network interface. */
+  lanUrl: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
   hasSecret: Schema.Boolean,
 });
 export type ScheduledTaskWebhookEndpoint = typeof ScheduledTaskWebhookEndpoint.Type;
+
+export const SCHEDULED_TASK_PRECHECK_MAX_TIMEOUT_SECONDS = 600;
+export const SCHEDULED_TASK_PRECHECK_OUTPUT_MAX_CHARS = 2000;
+
+export const ScheduledTaskPrecheck = Schema.Struct({
+  command: TrimmedNonEmptyString.annotate({
+    description:
+      "Shell command run before each execution. Exit 0 runs the task; otherwise the run is skipped.",
+  }),
+  timeoutSeconds: Schema.optional(
+    Schema.Int.check(
+      Schema.isBetween({ minimum: 1, maximum: SCHEDULED_TASK_PRECHECK_MAX_TIMEOUT_SECONDS }),
+    ).annotate({ description: "Kill the precheck after this many seconds. Default 60." }),
+  ),
+}).annotate({
+  description: "Precheck gate. Non-zero exit, timeout or spawn failure skips this run.",
+});
+export type ScheduledTaskPrecheck = typeof ScheduledTaskPrecheck.Type;
+
+export const ScheduledTaskLastPrecheck = Schema.Struct({
+  at: IsoDateTime,
+  exitCode: Schema.NullOr(Schema.Int),
+  timedOut: Schema.Boolean,
+  output: Schema.String,
+});
+export type ScheduledTaskLastPrecheck = typeof ScheduledTaskLastPrecheck.Type;
 
 /**
  * Where runs go. One-thread modes launch their thread on the first run and keep it; `fresh_session`
@@ -263,6 +291,8 @@ export const ScheduledTask = Schema.Struct({
   webhook: Schema.optional(ScheduledTaskWebhookEndpoint),
   /** Why the task cannot run regardless of `enabled`, such as a managed policy refusing webhooks. */
   blockedByPolicy: Schema.optionalKey(Schema.String),
+  precheck: Schema.optionalKey(ScheduledTaskPrecheck),
+  lastPrecheck: Schema.optionalKey(ScheduledTaskLastPrecheck),
 });
 export type ScheduledTask = typeof ScheduledTask.Type;
 
@@ -300,6 +330,9 @@ export const ScheduledTaskUpsertInput = Schema.Struct({
   interactionMode: ProviderInteractionMode,
   createdBy: Schema.optional(OrchestrationV2Actor),
   creationSource: Schema.optional(OrchestrationV2CreationSource),
+  precheck: Schema.optional(Schema.NullOr(ScheduledTaskPrecheck)).annotate({
+    description: "Omit to keep the stored precheck. Null clears it.",
+  }),
 });
 export type ScheduledTaskUpsertInput = typeof ScheduledTaskUpsertInput.Type;
 

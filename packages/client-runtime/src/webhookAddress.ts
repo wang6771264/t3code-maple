@@ -29,11 +29,33 @@ export function webhookAddress(
     address: url.href,
     copyable: true,
     note: isLocalLoopbackHost(url.hostname)
-      ? resolve(msg("Only this computer can call this address. Link T3 Connect for a public URL."))
+      ? resolve(
+          msg(
+            "Only this computer can call this address. Expose this server to your local network for a LAN address, or link T3 Connect for a public URL.",
+          ),
+        )
       : resolve(
           msg(
             "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy. Link T3 Connect for a public URL.",
           ),
         ),
+  };
+}
+
+/** The server-resolved LAN address, or null when the server reaches no other device. */
+export function webhookLanAddress(
+  endpoint: ScheduledTaskWebhookEndpoint,
+  resolve: MFunctionType = mFallback,
+): WebhookAddress | null {
+  const lanUrl = endpoint.lanUrl ?? null;
+  if (lanUrl === null) return null;
+  return {
+    address: lanUrl,
+    copyable: true,
+    note: resolve(
+      msg(
+        "Only devices on this machine's local network can call this address. It changes when the machine's address changes.",
+      ),
+    ),
   };
 }
