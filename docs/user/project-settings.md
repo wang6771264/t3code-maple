@@ -55,10 +55,11 @@ Create and manage scheduled tasks in **Settings → Scheduled tasks** (web, desk
 - **Schedules**: Recurring fixed-time schedules use the target environment's time zone. **Once** uses your local time zone (runs on reconnect if offline).
 - **Destination**: Choose **New thread each run**, **One thread (continue conversation)**, or **One thread (fresh session each run)**. Deleting a target thread deletes tasks bound to it; archiving a target thread causes runs to fail (settle it instead).
 - **Controls**: Edit, pause, resume, run now (except webhook tasks), or delete from the list.
+- **Precheck**: Add a shell script in the task editor to gate every run: it executes in the project folder first, and the task runs only when it exits 0. A failed or timed-out precheck skips that run; the schedule continues and the task shows the last exit code.
 
 ### Webhook automations
 
-Choose **On webhook** as a task's schedule to trigger runs from external services (e.g., GitHub PR or CI events). A public URL requires a [T3 Connect](./remote-access.md) tunnel; click **Rotate** to invalidate and replace the URL.
+Choose **On webhook** as a task's schedule to trigger runs from external services (e.g., GitHub PR or CI events). The saved task lists two addresses: the public URL via [T3 Connect](./remote-access.md) (or the environment's own address without a tunnel), and a local-network address for callers on the same LAN when the server is exposed to it. Click **Rotate** to invalidate and replace both.
 
 - **Prompt placeholders**: Insert `{{body.path}}`, `{{headers.name}}`, `{{query.name}}`, `{{body}}`, or `{{request}}`. Missing values render empty.
 - **Untrusted input protection**: Placeholder values are wrapped in `<webhook-data-…>` tags, and `$`/`@`/leading `/` tokens are neutralized so untrusted payloads can't invoke skills or commands.
