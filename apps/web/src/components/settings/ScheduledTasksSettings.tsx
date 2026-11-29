@@ -1203,18 +1203,19 @@ function WebhookEndpointField({
     serverEnvironment.rotateScheduledTaskWebhookToken.permissionAtom(environmentId),
   );
   const httpBaseUrl = useEnvironmentHttpBaseUrl(environmentId);
-  const { copyToClipboard, isCopied } = useCopyToClipboard({
+  const [copied, setCopied] = useState<"relay" | "lan" | null>(null);
+  const { copyToClipboard, isCopied } = useCopyToClipboard<"relay" | "lan">({
     target: {
       target: "webhook URL",
       unavailableMessage: msg("Clipboard API is unavailable while copying webhook URL."),
       failureMessage: msg("Failed to copy webhook URL to the clipboard."),
     },
+    onCopy: setCopied,
   });
   const rotate = useAtomCommand(serverEnvironment.rotateScheduledTaskWebhookToken, {
     label: "scheduled task rotate webhook token",
   });
   const [rotating, setRotating] = useState(false);
-  const [lanMode, setLanMode] = useState(false);
   const endpoint = task?.webhook;
   if (!task || !endpoint) {
     return (
@@ -1224,7 +1225,7 @@ function WebhookEndpointField({
     );
   }
   const lan = webhookLanAddress(endpoint, messages);
-  const resolved = lanMode && lan !== null ? lan : webhookAddress(endpoint, httpBaseUrl, messages);
+  const resolved = webhookAddress(endpoint, httpBaseUrl, messages);
   const { address: url, copyable, note } = resolved;
   const rotateUrl = async () => {
     const confirmed =
@@ -1249,57 +1250,72 @@ function WebhookEndpointField({
     }
   };
   return (
-    <div className="space-y-1.5">
-      {lan !== null && endpoint.url !== null ? (
-        <ToggleGroup
-          variant="outline"
-          size="sm"
-          aria-label={gt("Webhook address network")}
-          value={[lanMode ? "lan" : "relay"]}
-          onValueChange={(values) => {
-            const next = values[0];
-            if (next !== undefined) setLanMode(next === "lan");
-          }}
-        >
-          <Toggle value="relay">
-            <T>Public (relay)</T>
-          </Toggle>
-          <Toggle value="lan">
-            <T>Local network</T>
-          </Toggle>
-        </ToggleGroup>
-      ) : null}
-      <div className="flex items-center gap-2">
-        <Input
-          readOnly
-          aria-label={gt("Webhook URL")}
-          value={url}
-          onFocus={(event) => event.currentTarget.select()}
-        />
-        <Button
-          size="sm"
-          variant="outline"
-          type="button"
-          disabled={!copyable}
-          onClick={() => copyToClipboard(url, undefined)}
-        >
-          <CopyIcon />
-          {isCopied ? gt("Copied") : gt("Copy")}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          type="button"
-          disabled={rotating || !canRotate}
-          onClick={() => void rotateUrl()}
-        >
-          <T>Rotate</T>
-        </Button>
+    <div className="space-y-3">
+      <div className="space-y-1.5">
+        <p className="text-xs text-muted-foreground">
+          <T>Webhook URL</T>
+        </p>
+        <div className="flex items-center gap-2">
+          <Input
+            readOnly
+            aria-label={gt("Webhook URL")}
+            value={url}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            type="button"
+            disabled={!copyable}
+            onClick={() => copyToClipboard(url, "relay")}
+          >
+            <CopyIcon />
+            {isCopied && copied === "relay" ? gt("Copied") : gt("Copy")}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            type="button"
+            disabled={rotating || !canRotate}
+            onClick={() => void rotateUrl()}
+          >
+            <T>Rotate</T>
+          </Button>
+        </div>
+        {note !== null ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+        {endpoint.url !== null ? <WebhookDeliveryMode environmentId={environmentId} /> : null}
       </div>
-      {note !== null ? <p className="text-xs text-muted-foreground">{note}</p> : null}
-      {endpoint.url !== null && !lanMode ? (
-        <WebhookDeliveryMode environmentId={environmentId} />
-      ) : null}
+      <div className="space-y-1.5">
+        <p className="text-xs text-muted-foreground">
+          <T>Webhook URL (local network)</T>
+        </p>
+        {lan !== null ? (
+          <>
+            <div className="flex items-center gap-2">
+              <Input
+                readOnly
+                aria-label={gt("Webhook URL (local network)")}
+                value={lan.address}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                type="button"
+                onClick={() => copyToClipboard(lan.address, "lan")}
+              >
+                <CopyIcon />
+                {isCopied && copied === "lan" ? gt("Copied") : gt("Copy")}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">{lan.note}</p>
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            <T>Not available. Expose this server to your local network to get one.</T>
+          </p>
+        )}
+      </div>
     </div>
   );
 }

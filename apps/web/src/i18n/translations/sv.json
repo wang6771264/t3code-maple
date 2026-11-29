@@ -13065,7 +13065,6 @@
   "50644bbdd5941a1b": "Tidsgränsen måste vara hela sekunder från 1 till {max}.",
   "83b2879c91a48cfb": "Förhandskontrollen avslutades inte",
   "791a5bf5b0544ebb": "Förhandskontrollen avslutades med kod {code}",
-  "3b475d36fe12f171": "Webhook-adressens nätverk",
   "37011bdd5eb22f83": "kör i projektmappen",
   "551c8a8183b79862": "t.ex. curl -sf https://example.com/ready",
   "44df43935c68e12d": "Tidsgräns",
@@ -13073,8 +13072,10 @@
   "b807cb3b7215b9f5": "Senaste förhandskontrollen misslyckades: {reason}",
   "67b2262e109fbc51": "den avslutades inte eller kunde inte köras.",
   "59f6fc39e703ab13": "slutkod {code}",
-  "f99b28da30bc6e89": "Publik (relay)",
-  "fd7dc45a708e72de": "Lokalt nätverk",
   "bb8fdb0274d479c8": "Förhandskontroll",
-  "2454ae8d3305249f": "Kör ett skript före varje körning. Uppgiften körs bara när skriptet avslutas med 0; annars hoppas körningen över och schemat väntar på nästa."
+  "2454ae8d3305249f": "Kör ett skript före varje körning. Uppgiften körs bara när skriptet avslutas med 0; annars hoppas körningen över och schemat väntar på nästa.",
+  "d0b2e29044a99a10": "Webhook-URL (lokalt nätverk)",
+  "57bdde28b383bf5b": "Webhook-URL",
+  "397b96818df643e9": "Webhook-URL (lokalt nätverk)",
+  "d2cabd70566eb4f1": "Inte tillgänglig. Exponera denna server för ditt lokala nätverk för att få en."
 }

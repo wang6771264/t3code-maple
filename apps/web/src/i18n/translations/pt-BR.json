@@ -13058,7 +13058,6 @@
   "50644bbdd5941a1b": "O tempo limite deve ser segundos inteiros de 1 a {max}.",
   "83b2879c91a48cfb": "A verificação prévia não terminou",
   "791a5bf5b0544ebb": "A verificação prévia terminou com o código {code}",
-  "3b475d36fe12f171": "Rede do endereço do webhook",
   "37011bdd5eb22f83": "é executado na pasta do projeto",
   "551c8a8183b79862": "ex.: curl -sf https://example.com/ready",
   "44df43935c68e12d": "Tempo limite",
@@ -13066,8 +13065,10 @@
   "b807cb3b7215b9f5": "A última verificação prévia falhou: {reason}",
   "67b2262e109fbc51": "ela não terminou ou não pôde ser executada.",
   "59f6fc39e703ab13": "código de saída {code}",
-  "f99b28da30bc6e89": "Pública (relay)",
-  "fd7dc45a708e72de": "Rede local",
   "bb8fdb0274d479c8": "Verificação prévia",
-  "2454ae8d3305249f": "Executa um script antes de cada execução. A tarefa só é executada quando termina com 0; caso contrário, a execução é ignorada e o agendamento espera a próxima."
+  "2454ae8d3305249f": "Executa um script antes de cada execução. A tarefa só é executada quando termina com 0; caso contrário, a execução é ignorada e o agendamento espera a próxima.",
+  "d0b2e29044a99a10": "URL de webhook (rede local)",
+  "57bdde28b383bf5b": "URL do webhook",
+  "397b96818df643e9": "URL de webhook (rede local)",
+  "d2cabd70566eb4f1": "Indisponível. Exponha este servidor à sua rede local para obter um."
 }

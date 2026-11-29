@@ -13066,7 +13066,6 @@
   "50644bbdd5941a1b": "The timeout must be whole seconds from 1 to {max}.",
   "83b2879c91a48cfb": "Precheck did not finish",
   "791a5bf5b0544ebb": "Precheck exited {code}",
-  "3b475d36fe12f171": "Webhook address network",
   "37011bdd5eb22f83": "runs in the project folder",
   "551c8a8183b79862": "e.g. curl -sf https://example.com/ready",
   "44df43935c68e12d": "Timeout",
@@ -13074,8 +13073,10 @@
   "b807cb3b7215b9f5": "Last precheck failed: {reason}",
   "67b2262e109fbc51": "it did not finish or could not run.",
   "59f6fc39e703ab13": "exit code {code}",
-  "f99b28da30bc6e89": "Public (relay)",
-  "fd7dc45a708e72de": "Local network",
   "bb8fdb0274d479c8": "Precheck",
-  "2454ae8d3305249f": "Run a script before each execution. The task runs only when it exits 0; otherwise the run is skipped and the schedule waits for the next one."
+  "2454ae8d3305249f": "Run a script before each execution. The task runs only when it exits 0; otherwise the run is skipped and the schedule waits for the next one.",
+  "d0b2e29044a99a10": "Webhook URL (local network)",
+  "57bdde28b383bf5b": "Webhook URL",
+  "397b96818df643e9": "Webhook URL (local network)",
+  "d2cabd70566eb4f1": "Not available. Expose this server to your local network to get one."
 }

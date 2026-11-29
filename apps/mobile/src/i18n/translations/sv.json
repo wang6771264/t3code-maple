@@ -5742,5 +5742,6 @@
   "8b95b1e00eee763a": "Den senaste förhandskontrollen avslutades med kod {code}.",
   "5c5c03b889a72a7a": "Kopiera LAN-webhook-URL",
   "cd78d9fb927dd441": "Kör ett skript före varje körning. Med slutkod 0 körs uppgiften; annars hoppas körningen över och schemat väntar på nästa.",
-  "397b96818df643e9": "Webhook-URL (lokalt nätverk)"
+  "397b96818df643e9": "Webhook-URL (lokalt nätverk)",
+  "d2cabd70566eb4f1": "Inte tillgänglig. Exponera denna server för ditt lokala nätverk för att få en."
 }

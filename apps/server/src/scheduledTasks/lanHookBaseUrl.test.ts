@@ -1,15 +1,17 @@
+import * as NodeOS from "node:os";
+
 import { assert, describe, it } from "vite-plus/test";
 
 import { lanHookBaseUrl } from "./lanHookBaseUrl.ts";
 
-const iface = (address: string, family: "IPv4" | "IPv6" = "IPv4", mac = "aa:bb:cc:dd:ee:ff") => ({
-  address,
-  netmask: "255.255.255.0",
-  family,
-  mac,
-  internal: false,
-  cidr: null,
-});
+const iface = (
+  address: string,
+  family: "IPv4" | "IPv6" = "IPv4",
+  mac = "aa:bb:cc:dd:ee:ff",
+): NodeOS.NetworkInterfaceInfo =>
+  family === "IPv6"
+    ? { address, netmask: "ffff:ffff::", family, mac, internal: false, scopeid: 0, cidr: null }
+    : { address, netmask: "255.255.255.0", family, mac, internal: false, cidr: null };
 
 describe("lanHookBaseUrl", () => {
   it("resolves a private IPv4 for a wildcard bind", () => {

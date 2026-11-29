@@ -1648,7 +1648,11 @@ function WebhookScheduleDetails({
               </Pressable>
               <Text className="text-sm text-foreground-muted">{lan.note}</Text>
             </>
-          ) : null}
+          ) : (
+            <Text className="text-sm text-foreground-muted border-t border-border-subtle pt-2">
+              <T>Not available. Expose this server to your local network to get one.</T>
+            </Text>
+          )}
           <Button
             label={rotating ? gt("Rotating…") : gt("Rotate URL")}
             tone="danger"

@@ -5736,5 +5736,6 @@
   "8b95b1e00eee763a": "La última comprobación previa terminó con el código {code}.",
   "5c5c03b889a72a7a": "Copiar URL de webhook LAN",
   "cd78d9fb927dd441": "Ejecuta un script antes de cada ejecución. Con código de salida 0 la tarea se ejecuta; de lo contrario, la ejecución se omite y la programación espera la siguiente.",
-  "397b96818df643e9": "URL de webhook (red local)"
+  "397b96818df643e9": "URL de webhook (red local)",
+  "d2cabd70566eb4f1": "No disponible. Expón este servidor a tu red local para obtener una."
 }

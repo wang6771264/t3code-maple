@@ -29,9 +29,9 @@ import * as ScheduledTaskService from "./ScheduledTaskService.ts";
 
 const decodeInput = Schema.decodeUnknownEffect(ScheduledTaskUpsertInput);
 
-const scheduledTaskServiceEffect = Effect.flatMap(
+const scheduledTaskServiceEffect = Effect.map(
   ScheduledTaskService.ScheduledTaskService,
-  (service) => Effect.succeed(service),
+  (service) => service,
 );
 type ScheduledTaskServiceType = [typeof scheduledTaskServiceEffect] extends [
   Effect.Effect<infer Service, infer _Error, infer _Requirements>,

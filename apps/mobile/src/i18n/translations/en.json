@@ -5744,5 +5744,6 @@
   "8b95b1e00eee763a": "The last precheck exited {code}.",
   "5c5c03b889a72a7a": "Copy LAN webhook URL",
   "cd78d9fb927dd441": "Run a script before each execution. Exit 0 runs the task; otherwise the run is skipped and the schedule waits for the next one.",
-  "397b96818df643e9": "Webhook URL (local network)"
+  "397b96818df643e9": "Webhook URL (local network)",
+  "d2cabd70566eb4f1": "Not available. Expose this server to your local network to get one."
 }

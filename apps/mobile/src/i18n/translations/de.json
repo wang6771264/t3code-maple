@@ -5742,5 +5742,6 @@
   "8b95b1e00eee763a": "Die letzte Vorabprüfung wurde mit {code} beendet.",
   "5c5c03b889a72a7a": "LAN-Webhook-URL kopieren",
   "cd78d9fb927dd441": "Ein Skript vor jeder Ausführung ausführen. Bei Exit-Code 0 läuft die Aufgabe; sonst wird der Lauf übersprungen und der Plan wartet auf den nächsten.",
-  "397b96818df643e9": "Webhook-URL (lokales Netzwerk)"
+  "397b96818df643e9": "Webhook-URL (lokales Netzwerk)",
+  "d2cabd70566eb4f1": "Nicht verfügbar. Gib diesen Server in deinem lokalen Netzwerk frei, um eine Adresse zu erhalten."
 }

@@ -13058,7 +13058,6 @@
   "50644bbdd5941a1b": "Das Zeitlimit muss ganze Sekunden von 1 bis {max} betragen.",
   "83b2879c91a48cfb": "Vorabprüfung nicht abgeschlossen",
   "791a5bf5b0544ebb": "Vorabprüfung wurde mit {code} beendet",
-  "3b475d36fe12f171": "Netzwerk der Webhook-Adresse",
   "37011bdd5eb22f83": "läuft im Projektordner",
   "551c8a8183b79862": "z. B. curl -sf https://example.com/ready",
   "44df43935c68e12d": "Zeitlimit",
@@ -13066,8 +13065,10 @@
   "b807cb3b7215b9f5": "Letzte Vorabprüfung fehlgeschlagen: {reason}",
   "67b2262e109fbc51": "sie wurde nicht abgeschlossen oder konnte nicht ausgeführt werden.",
   "59f6fc39e703ab13": "Exit-Code {code}",
-  "f99b28da30bc6e89": "Öffentlich (Relay)",
-  "fd7dc45a708e72de": "Lokales Netzwerk",
   "bb8fdb0274d479c8": "Vorabprüfung",
-  "2454ae8d3305249f": "Ein Skript vor jeder Ausführung ausführen. Die Aufgabe läuft nur bei Exit-Code 0; sonst wird der Lauf übersprungen und der Plan wartet auf den nächsten."
+  "2454ae8d3305249f": "Ein Skript vor jeder Ausführung ausführen. Die Aufgabe läuft nur bei Exit-Code 0; sonst wird der Lauf übersprungen und der Plan wartet auf den nächsten.",
+  "d0b2e29044a99a10": "Webhook-URL (lokales Netzwerk)",
+  "57bdde28b383bf5b": "Webhook-URL",
+  "397b96818df643e9": "Webhook-URL (lokales Netzwerk)",
+  "d2cabd70566eb4f1": "Nicht verfügbar. Gib diesen Server in deinem lokalen Netzwerk frei, um eine Adresse zu erhalten."
 }

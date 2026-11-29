@@ -13058,7 +13058,6 @@
   "50644bbdd5941a1b": "Le délai doit être un nombre entier de secondes entre 1 et {max}.",
   "83b2879c91a48cfb": "La vérification préalable ne s'est pas terminée",
   "791a5bf5b0544ebb": "La vérification préalable s'est terminée avec le code {code}",
-  "3b475d36fe12f171": "Réseau de l'adresse de webhook",
   "37011bdd5eb22f83": "s'exécute dans le dossier du projet",
   "551c8a8183b79862": "ex. curl -sf https://example.com/ready",
   "44df43935c68e12d": "Délai",
@@ -13066,8 +13065,10 @@
   "b807cb3b7215b9f5": "La dernière vérification préalable a échoué : {reason}",
   "67b2262e109fbc51": "elle ne s'est pas terminée ou n'a pas pu s'exécuter.",
   "59f6fc39e703ab13": "code de sortie {code}",
-  "f99b28da30bc6e89": "Publique (relais)",
-  "fd7dc45a708e72de": "Réseau local",
   "bb8fdb0274d479c8": "Vérification préalable",
-  "2454ae8d3305249f": "Exécute un script avant chaque exécution. La tâche ne s'exécute que si le code de sortie est 0 ; sinon l'exécution est ignorée et la planification attend la suivante."
+  "2454ae8d3305249f": "Exécute un script avant chaque exécution. La tâche ne s'exécute que si le code de sortie est 0 ; sinon l'exécution est ignorée et la planification attend la suivante.",
+  "d0b2e29044a99a10": "URL de webhook (réseau local)",
+  "57bdde28b383bf5b": "URL du webhook",
+  "397b96818df643e9": "URL de webhook (réseau local)",
+  "d2cabd70566eb4f1": "Indisponible. Exposez ce serveur à votre réseau local pour en obtenir une."
 }
