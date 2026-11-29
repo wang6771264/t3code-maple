@@ -1,7 +1,8 @@
 /**
  * ZenTao as an issue tracker. A scope is a product id and an issue key its bug id. The v1 API
  * filters by browse type: the signed-in account's own (`assigntome`, `openedbyme`) or the whole
- * product. It cannot file, edit or comment on a bug, so this tracker reads.
+ * product. It cannot file, edit or comment on a bug; what it can do is move a bug through its
+ * workflow, verified by reading the bug back because a refused move answers HTTP 200.
  */
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
@@ -41,7 +42,7 @@ const DESCRIPTOR: StandaloneIssueTrackerDescriptor = {
   },
 };
 
-/** Read-only: ZenTao open source's REST API cannot file, edit or comment on a bug. */
+/** ZenTao's REST API cannot file, edit or comment on a bug; it can move one through the workflow. */
 const CAPABILITIES: IssueCapabilities = {
   create: false,
   edit: false,
@@ -55,13 +56,31 @@ const CAPABILITIES: IssueCapabilities = {
   search: false,
 };
 
-const READ_ONLY: IssueViewerPermissions = {
-  setState: false,
+const VIEWER_PERMISSIONS: IssueViewerPermissions = {
+  setState: true,
   comment: false,
   edit: false,
   labels: false,
   assignees: false,
 };
+
+/**
+ * The states a move may name, in workflow order. ZenTao's 确认 is a field, not a status: a fresh
+ * active bug is unconfirmed (激活) or confirmed (已确认), and a reopened one reads 激活 again no
+ * matter the field, which is how ZenTao's own pages show it. Which of them an issue may move to
+ * depends on where it stands, so `statesOf` lists the moves the tracker can actually make.
+ */
+const STATES = {
+  active: { category: "open", name: "激活" },
+  confirmed: { category: "open", name: "已确认" },
+  resolved: { category: "open", name: "已解决" },
+  closed: { category: "closed", name: "已关闭" },
+} satisfies Record<string, IssueState>;
+
+const stateName = (name: string) =>
+  [STATES.active, STATES.confirmed, STATES.resolved, STATES.closed].find(
+    (state) => state.name === name,
+  )?.name;
 
 const COMMENTS_PAGE = 50;
 
@@ -83,10 +102,27 @@ function zoneOffset(bug: ZentaoApi.ZentaoBug): number {
 
 const isClosed = (status: string) => status === "closed";
 
-const toState = (bug: ZentaoApi.ZentaoBug): IssueState => ({
-  category: isClosed(bug.status) ? "closed" : "open",
-  name: bug.statusName?.trim() || bug.status,
-});
+/** The bug's state, named from the fixed table so a move can match on it exactly. */
+const toState = (bug: ZentaoApi.ZentaoBug): IssueState => {
+  if (bug.status === "resolved") return STATES.resolved;
+  if (isClosed(bug.status)) return STATES.closed;
+  const neverReopened = (bug.activatedCount ?? 0) === 0;
+  return bug.confirmed === 1 && neverReopened ? STATES.confirmed : STATES.active;
+};
+
+/**
+ * The moves this bug may take, named for `setState`. An unconfirmed active bug can be confirmed
+ * or resolved; a reopened one only resolved, since confirming again would not change anything
+ * the tracker shows; a resolved one closes or goes back; a closed one only goes back.
+ */
+function statesOf(bug: ZentaoApi.ZentaoBug): ReadonlyArray<IssueState> {
+  if (bug.status === "resolved") return [STATES.resolved, STATES.active, STATES.closed];
+  if (isClosed(bug.status)) return [STATES.closed, STATES.active];
+  if (toState(bug).name === STATES.confirmed.name) return [STATES.confirmed, STATES.resolved];
+  return bug.confirmed === 1
+    ? [STATES.active, STATES.resolved]
+    : [STATES.active, STATES.confirmed, STATES.resolved];
+}
 
 /** `assignedTo` holds the pseudo-user `closed` once a bug is done, which is no assignee. */
 const assigneeOf = (bug: ZentaoApi.ZentaoBug): ZentaoApi.ZentaoUser | null => {
@@ -179,6 +215,41 @@ function toEvents(bug: ZentaoApi.ZentaoBug, offsetMs: number): IssueEvent[] {
 
 const sameAccount = (user: ZentaoApi.ZentaoUser | null | undefined, account: string) =>
   (user?.account ?? "").trim().toLowerCase() === account.trim().toLowerCase();
+
+/**
+ * The API write that moves a bug to the named state, or null when ZenTao's model refuses the
+ * transition: only an active bug resolves, only a resolved one closes. Confirming and reopening
+ * ride separate web routes, so they are not patches.
+ */
+function movePatch(
+  bug: ZentaoApi.ZentaoBug,
+  name: string,
+  account: string,
+): {
+  readonly status?: "active" | "resolved" | "closed";
+  readonly resolution?: string;
+  readonly resolvedBy?: string;
+  readonly closedBy?: string;
+} | null {
+  switch (name) {
+    case "已解决":
+      return bug.status === "active"
+        ? { status: "resolved", resolution: "fixed", resolvedBy: account }
+        : null;
+    case "已关闭":
+      return bug.status === "resolved" ? { status: "closed", closedBy: account } : null;
+    default:
+      return null;
+  }
+}
+
+/** Why the move to a state was refused, said the way ZenTao's workflow says it. */
+const REFUSALS: Record<string, string> = {
+  已确认: "Only an active Zentao bug can be confirmed.",
+  已解决: "Only an active Zentao bug can be resolved.",
+  已关闭: "Only a resolved Zentao bug can be closed.",
+  激活: "Only a resolved or closed Zentao bug can go back to active.",
+};
 
 export const make: Effect.Effect<StandaloneIssueTrackerApi, never, ZentaoApi.ZentaoApi> =
   Effect.gen(function* () {
@@ -343,13 +414,58 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, ZentaoApi.Zen
           ...toSummary(bug, origin, comments.length),
           body: htmlToMarkdown(bug.steps ?? "", origin),
           viewer: viewer === null ? null : viewer.account,
-          viewerPermissions: READ_ONLY,
-          states: [],
+          viewerPermissions: VIEWER_PERMISSIONS,
+          states: statesOf(bug),
           comments: comments.slice(0, COMMENTS_PAGE),
           commentsCursor: comments.length > COMMENTS_PAGE ? String(COMMENTS_PAGE) : null,
           events: toEvents(bug, offset),
           linkedPullRequests: [],
         };
+      }),
+
+      setState: Effect.fn("ZentaoIssueTracker.setState")(function* (input) {
+        const key = yield* requireBugId("setState", input.key);
+        const name = input.state.trim();
+        const target = stateName(name);
+        if (target === undefined) {
+          return yield* ZentaoApi.fail(
+            "setState",
+            "failed",
+            `"${name}" is not a state this tracker offers.`,
+          );
+        }
+        const bug = yield* zentao.getBug(key);
+        if (target === "已确认") {
+          if (bug.status !== "active") {
+            return yield* ZentaoApi.fail("setState", "failed", REFUSALS[target]!);
+          }
+          yield* zentao.confirmBug(key);
+        } else if (target === "激活") {
+          // Reopening rides the web activate page: it is what bumps ZenTao's reopened counter,
+          // and the API PUT cannot write that field.
+          if (bug.status === "active") {
+            return yield* ZentaoApi.fail("setState", "failed", REFUSALS[target]!);
+          }
+          const me = yield* zentao.viewer();
+          yield* zentao.activateBug(key, me.account);
+        } else {
+          const account = yield* zentao.viewer().pipe(Effect.map((me) => me.account));
+          const patch = movePatch(bug, target, account);
+          if (patch === null) {
+            return yield* ZentaoApi.fail("setState", "failed", REFUSALS[target]!);
+          }
+          yield* zentao.updateBug(key, patch);
+        }
+        // The writes answer with the bug as it was, and a refused move answers HTTP 200, so the
+        // read-back is the only proof the move took.
+        const after = yield* zentao.getBug(key);
+        if (toState(after).name !== target) {
+          return yield* ZentaoApi.fail(
+            "setState",
+            "failed",
+            "Zentao did not apply the move; the bug stayed where it was.",
+          );
+        }
       }),
 
       getIssueLink: Effect.fn("ZentaoIssueTracker.getIssueLink")(function* (input) {

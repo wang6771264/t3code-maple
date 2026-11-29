@@ -31,6 +31,7 @@ const bug = (id: number, overrides: Record<string, unknown> = {}) => ({
   keywords: "",
   steps: "<p>step <b>one</b></p>",
   status: "active",
+  confirmed: 0,
   statusName: "激活",
   openedBy: user("zhangsan", "张三"),
   openedDate: "2026-11-27T08:09:41Z",
@@ -94,6 +95,7 @@ interface Seen {
   readonly url: string;
   readonly path: string;
   readonly query: URLSearchParams;
+  readonly headers: Readonly<Record<string, string>>;
   readonly token: string | undefined;
   readonly body: unknown;
 }
@@ -113,13 +115,24 @@ function fakeZentao(
           if (typeof value === "string") url.searchParams.append(key, value);
         }
         const body = request.body;
+        // API bodies are JSON; the workflow pages post urlencoded forms.
+        const text = body._tag === "Uint8Array" ? new TextDecoder().decode(body.body) : "";
+        let parsed: unknown = null;
+        if (text.length > 0) {
+          try {
+            parsed = JSON.parse(text);
+          } catch {
+            parsed = Object.fromEntries(new URLSearchParams(text));
+          }
+        }
         const seen: Seen = {
           method: request.method,
           url: url.origin,
           path: url.pathname,
           query: url.searchParams,
+          headers: { ...request.headers },
           token: request.headers["token"],
-          body: body._tag === "Uint8Array" ? JSON.parse(new TextDecoder().decode(body.body)) : null,
+          body: parsed,
         };
         requests.push(seen);
         const answer = answers[`${seen.method} ${seen.path}`];
@@ -296,7 +309,7 @@ describe("ZentaoIssueTracker", () => {
       const summary = closed.items[0]!;
       expect(summary.displayKey).toBe("#205");
       expect(summary.url).toBe("https://zentao.example.com/bug-view-205.html");
-      expect(summary.state).toEqual({ category: "closed", name: "关闭" });
+      expect(summary.state).toEqual({ category: "closed", name: "已关闭" });
       expect(summary.assignees).toEqual([{ login: "wangwu", name: "王五", avatarUrl: null }]);
     }),
   );
@@ -348,19 +361,118 @@ describe("ZentaoIssueTracker", () => {
       expect(issue.comments[0]!.createdAt.startsWith("2026-11-27T09:05")).toBe(true);
       expect(issue.viewer).toBe("wangwu");
       expect(issue.viewerPermissions).toEqual({
-        setState: false,
+        setState: true,
         comment: false,
         edit: false,
         labels: false,
         assignees: false,
       });
-      expect(issue.states).toEqual([]);
+      expect(issue.states.map((state) => state.name)).toEqual(["激活", "已确认", "已解决"]);
       expect(issue.events.map((event) => [event.kind, event.detail])).toEqual([
         ["unassigned", "zhangsan"],
         ["assigned", "wangwu"],
         ["state-changed", "resolved"],
       ]);
       expect(issue.linkedPullRequests).toEqual([]);
+    }),
+  );
+
+  it.effect("moves a bug through the workflow, proving each move by reading back", () =>
+    Effect.gen(function* () {
+      let record: Record<string, unknown> = { ...detail(), confirmed: 0, activatedCount: 0 };
+      const { tracker, requests } = fakeZentao({
+        "POST /api.php/v1/tokens": () => ({ token: "tok1" }),
+        "POST /user-login.html": () =>
+          new Response(null, { status: 200, headers: { "set-cookie": "zentaosid=sid1" } }),
+        // The confirm page sets the field and answers with its little redirect script.
+        "POST /bug-batchConfirm.html": () => {
+          record = { ...record, confirmed: 1 };
+          return new Response("<script>parent.location='/my-work-bug.html';</script>", {
+            status: 200,
+          });
+        },
+        // The activate page reopens it: it bumps the counter and clears the resolution, while
+        // 确认 stays set, exactly as ZenTao's own page does.
+        "POST /bug-activate-101.html": () => {
+          record = {
+            ...record,
+            status: "active",
+            activatedCount: ((record.activatedCount as number | undefined) ?? 0) + 1,
+            resolution: "",
+            resolvedBy: null,
+            closedBy: null,
+            closedDate: null,
+          };
+          return new Response("<script>parent.location='/bug-view-101.html';</script>", {
+            status: 200,
+          });
+        },
+        "GET /api.php/v1/bugs/101": () => record,
+        "GET /api.php/v1/user": () => ({ profile: user("wangwu", "王五") }),
+        // The instance answers a PUT with the bug as it was, before the change lands.
+        "PUT /api.php/v1/bugs/101": (seen) => {
+          const next = { ...record, ...(seen.body as Record<string, unknown>) };
+          // The instance names people as objects; a cleared one reads back as null.
+          for (const field of ["resolvedBy", "closedBy", "assignedTo", "openedBy"]) {
+            if (typeof next[field] === "string") {
+              next[field] = next[field] === "" ? null : user(next[field] as string, "");
+            }
+          }
+          record = next;
+          return { ...detail(), confirmed: 0, status: "active" };
+        },
+      });
+      const api = yield* tracker;
+      const bug = { cwd: target.cwd, host: target.host, scope: "10", key: "101" };
+      yield* api.setState!({ ...bug, state: "已确认" });
+      expect(record.confirmed).toBe(1);
+      yield* api.setState!({ ...bug, state: "已解决" });
+      expect(record.status).toBe("resolved");
+      yield* api.setState!({ ...bug, state: "已关闭" });
+      expect(record.status).toBe("closed");
+      yield* api.setState!({ ...bug, state: "激活" });
+      expect(record.status).toBe("active");
+      expect(record.resolution).toBe("");
+      expect(record.activatedCount).toBe(1);
+      // A reopened bug reads 激活 again even though 确认 stayed set, like ZenTao's own pages.
+      const reopened = yield* api.getIssue({ ...bug });
+      expect(reopened.state.name).toBe("激活");
+      expect(reopened.states.map((state) => state.name)).toEqual(["激活", "已解决"]);
+      const confirms = requests.filter((seen) => seen.path.endsWith("/bug-batchConfirm.html"));
+      expect(confirms.length).toBe(1);
+      expect(confirms[0]!.body).toEqual({ "bugIDList[]": "101" });
+      expect(confirms[0]!.headers["cookie"]).toBe("zentaosid=sid1");
+      const activates = requests.filter((seen) => seen.path.endsWith("/bug-activate-101.html"));
+      expect(activates.length).toBe(1);
+      expect(activates[0]!.body).toEqual({ assignedTo: "wangwu", comment: "" });
+      const writes = requests
+        .filter((seen) => seen.method === "PUT")
+        .map((seen) => seen.body as Record<string, unknown>);
+      expect(writes).toEqual([
+        { status: "resolved", resolution: "fixed", resolvedBy: "wangwu" },
+        { status: "closed", closedBy: "wangwu" },
+      ]);
+    }),
+  );
+
+  it.effect("refuses the moves ZenTao's workflow does not allow", () =>
+    Effect.gen(function* () {
+      const { tracker, requests } = fakeZentao({
+        "POST /api.php/v1/tokens": () => ({ token: "tok1" }),
+        "GET /api.php/v1/bugs/101": () => detail(),
+        "GET /api.php/v1/user": () => ({ profile: user("wangwu", "王五") }),
+      });
+      const api = yield* tracker;
+      const bug = { cwd: target.cwd, host: target.host, scope: "10", key: "101" };
+      const refused = yield* api.setState!({ ...bug, state: "已关闭" }).pipe(Effect.flip);
+      expect(refused.detail).toBe("Only a resolved Zentao bug can be closed.");
+      const back = yield* api.setState!({ ...bug, state: "激活" }).pipe(Effect.flip);
+      expect(back.detail).toBe("Only a resolved or closed Zentao bug can go back to active.");
+      const unknown = yield* api.setState!({ ...bug, state: "已完成" }).pipe(Effect.flip);
+      expect(unknown.detail).toBe(`"已完成" is not a state this tracker offers.`);
+      expect(requests.some((seen) => seen.method === "PUT")).toBe(false);
+      expect(requests.some((seen) => seen.path.includes("bug-batchConfirm"))).toBe(false);
+      expect(requests.some((seen) => seen.path.includes("user-login"))).toBe(false);
     }),
   );
 
