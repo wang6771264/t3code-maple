@@ -42,6 +42,7 @@ import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from "r
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { m } from "~/i18n/messages";
 import { issueEnvironment, refreshIssueLists } from "~/state/issues";
+import { useKnownTrackers } from "~/state/issueTrackers";
 import { useProjects } from "~/state/entities";
 import { useEnvironmentQuery } from "~/state/query";
 import { useDebouncedValue } from "~/state/queries";
@@ -451,6 +452,7 @@ export function IssueDetailPanel({
   const messages = useMessages();
   const detailAtom = issueEnvironment.detail({ environmentId, input: reference });
   const detailQuery = useEnvironmentQuery(detailAtom);
+  const knownTrackers = useKnownTrackers([environmentId]);
   const registry = useContext(RegistryContext);
   const [pager] = useState(() => createIssueCommentPager(detailAtom));
   const { comments, nextCursor, loadingOlder, canLoadOlder } = useAtomValue(pager.view);
@@ -505,7 +507,7 @@ export function IssueDetailPanel({
         />
       );
     }
-    return <IssueDetailGhost seed={listEntry} />;
+    return <IssueDetailGhost seed={listEntry} trackers={knownTrackers} />;
   }
 
   const timeline: ReadonlyArray<TimelineItem> = [
@@ -521,7 +523,7 @@ export function IssueDetailPanel({
   const canAssign = access.assignees;
   const canReact = access.react;
   const otherStates = access.states;
-  const tracker = issueTrackerPresentation(detail.tracker);
+  const tracker = issueTrackerPresentation(detail.tracker, knownTrackers);
   const currentState = issueStatePresentation(detail.state);
 
   const host = reference.host === undefined ? {} : { host: reference.host };

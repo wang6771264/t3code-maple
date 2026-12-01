@@ -138,23 +138,11 @@ export function issueTrackerSummary(
     issueTrackerBindingIsFor(binding, tracker),
   ).length;
   return linked === 0
-    ? knownTrackerSentence(
-        `Connected as ${tracker.account} · no projects linked yet. Link one to a ${tracker.displayName} ${tracker.scopeNoun} to list its issues.`,
-        [
-          msg(
-            "Connected as {account} · no projects linked yet. Link one to a Linear team to list its issues.",
-            { account: tracker.account },
-          ),
-          msg(
-            "Connected as {account} · no projects linked yet. Link one to a Jira project to list its issues.",
-            { account: tracker.account },
-          ),
-          msg(
-            "Connected as {account} · no projects linked yet. Link one to a Zentao product to list its issues.",
-            { account: tracker.account },
-          ),
-        ],
-        resolve,
+    ? resolve(
+        msg(
+          "Connected as {account} · no projects linked yet. Link one to a {tracker} {noun} to list its issues.",
+          { account: tracker.account, tracker: tracker.displayName, noun: tracker.scopeNoun },
+        ),
       )
     : resolve(
         msg(

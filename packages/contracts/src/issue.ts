@@ -612,6 +612,17 @@ export const StandaloneIssueTrackerDescriptor = Schema.Struct({
   host: TrimmedNonEmptyString,
   /** What the tracker calls its container, in the singular: "team" on Linear, "project" on Jira. */
   scopeNoun: TrimmedNonEmptyString,
+  /**
+   * The tracker's mark as one filled SVG path, so a client draws a tracker it has no art of its
+   * own for. Absent when a tracker ships none; the client then falls back to its generic mark.
+   */
+  mark: Schema.optional(
+    Schema.Struct({
+      /** The side of the square the path is drawn in: 24, or 100 for Linear's art. */
+      viewBox: Schema.Number.check(Schema.isGreaterThan(0), Schema.isLessThanOrEqualTo(1024)),
+      d: TrimmedNonEmptyString.check(Schema.isMaxLength(4096)),
+    }),
+  ),
   credential: Schema.Struct({
     /** What the tracker calls the credential: "Personal API key", "API token". */
     label: TrimmedNonEmptyString,

@@ -38,11 +38,17 @@ export function fromTrackers(
 }
 
 /** Trackers that are not a git host's own. Each signs requests with a credential from Settings. */
-const STANDALONE_TRACKERS = [LinearDriver.make, JiraDriver.make, ZentaoDriver.make];
+const STANDALONE_TRACKERS = [LinearDriver.make, JiraDriver.make];
+
+/**
+ * Standalone trackers added beside the built-in ones, after them in the settings list. A build
+ * adds a tracker by adding one line here; nothing else in the server names it.
+ */
+const ADDITIONAL_STANDALONE_TRACKERS = [ZentaoDriver.make];
 
 const make = Effect.gen(function* () {
   const drivers = yield* BuiltInDrivers.SourceControlDrivers;
-  const standalone = yield* Effect.all(STANDALONE_TRACKERS);
+  const standalone = yield* Effect.all([...STANDALONE_TRACKERS, ...ADDITIONAL_STANDALONE_TRACKERS]);
   return fromTrackers([...drivers.flatMap(({ instance }) => instance.issues ?? []), ...standalone]);
 });
 

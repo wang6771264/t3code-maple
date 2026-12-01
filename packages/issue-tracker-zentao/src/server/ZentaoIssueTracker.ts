@@ -32,6 +32,10 @@ const DESCRIPTOR: StandaloneIssueTrackerDescriptor = {
   // Self-hosted instances share no domain; the one this server reads is part of the credential.
   host: "zentao",
   scopeNoun: "product",
+  mark: {
+    viewBox: 24,
+    d: "M4 4h16v3L7.4 17H20v3H4v-3L16.6 7H4V4Z",
+  },
   credential: {
     label: "Password",
     helpUrl: null,

@@ -1,29 +1,30 @@
-import type { IssueState, IssueTrackerKind } from "@t3tools/contracts";
+import type { IssueState, IssueTrackerConnection, IssueTrackerKind } from "@t3tools/contracts";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { CircleCheckIcon, CircleDotIcon, CircleSlashIcon, TicketIcon } from "lucide-react";
+import { CircleCheckIcon, CircleDotIcon, CircleSlashIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
-import { JiraIcon, LinearIcon, ZentaoIcon, type Icon } from "~/components/Icons";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";
 
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { PULL_REQUEST_STATE_PRESENTATION } from "../pullRequest/pullRequestIcons";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { trackerMarkIcon } from "./IssueTrackerMark";
 
 export const IssueGlyph = { issue: CircleDotIcon } as const;
 
-/** Name and mark per standalone tracker kind; one missing here falls back to its kind and a ticket. */
-const STANDALONE_TRACKERS: Partial<Record<string, { providerName: string; Icon: Icon }>> = {
-  linear: { providerName: "Linear", Icon: LinearIcon },
-  jira: { providerName: "Jira", Icon: JiraIcon },
-  zentao: { providerName: "Zentao", Icon: ZentaoIcon },
-};
-
-/** A git host's tracker wears the host's own icon and name; a standalone tracker wears its kind. */
-export function issueTrackerPresentation(tracker: IssueTrackerKind | string) {
+/**
+ * What a tracker's kind reads as: a git host wears its own presentation, a standalone tracker
+ * wears the descriptor its server announced, and a kind no server has announced falls back to
+ * its kind and a generic ticket.
+ */
+export function issueTrackerPresentation(
+  tracker: IssueTrackerKind | string,
+  trackers?: ReadonlyArray<Pick<IssueTrackerConnection, "tracker" | "displayName" | "mark">> | null,
+) {
   if (sourceControlClients.find(tracker) !== undefined) {
     return getSourceControlPresentationForKind(tracker);
   }
-  return STANDALONE_TRACKERS[tracker] ?? { providerName: tracker, Icon: TicketIcon };
+  const known = trackers?.find((candidate) => candidate.tracker === tracker);
+  return { providerName: known?.displayName ?? tracker, Icon: trackerMarkIcon(known?.mark) };
 }
 
 /**

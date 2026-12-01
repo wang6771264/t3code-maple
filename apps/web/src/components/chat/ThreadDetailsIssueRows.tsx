@@ -1,5 +1,6 @@
 import { threadIssueKeyOf, type ScopedThreadRef, type ThreadIssueLink } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { useGT } from "gt-react";
 import { MessageSquareIcon } from "lucide-react";
 import { useState, type MouseEvent } from "react";
@@ -7,6 +8,7 @@ import { useState, type MouseEvent } from "react";
 import { cn } from "~/lib/utils";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { useServerConfigs } from "~/state/entities";
+import { useKnownTrackers } from "~/state/issueTrackers";
 import { useLinkedIssueDetail } from "~/state/issues";
 
 import {
@@ -39,7 +41,12 @@ function LinkedIssueRow({
   const gt = useGT();
   const configs = useServerConfigs();
   const detail = useLinkedIssueDetail(threadRef.environmentId, link, mountScope);
-  const trackerPresentation = issueTrackerPresentation(link.tracker);
+  // A git host's kind already has its presentation here; only a standalone tracker's name and
+  // mark come from the environment's tracker list.
+  const knownTrackers = useKnownTrackers(
+    sourceControlClients.find(link.tracker) === undefined ? [threadRef.environmentId] : [],
+  );
+  const trackerPresentation = issueTrackerPresentation(link.tracker, knownTrackers);
   const state = detail === null ? null : issueStatePresentation(detail.state);
   const Icon = state?.Icon ?? IssueGlyph.issue;
   const title = detail?.title ?? link.title;

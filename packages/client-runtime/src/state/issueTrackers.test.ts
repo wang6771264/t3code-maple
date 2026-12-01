@@ -9,6 +9,7 @@ import {
   boundIssueTrackerScopes,
   issueTrackerBindingFor,
   issueTrackerScopeOptions,
+  issueTrackerSummary,
 } from "./issueTrackers.ts";
 
 describe("issueTrackerScopeOptions", () => {
@@ -40,6 +41,41 @@ describe("issueTrackerScopeOptions", () => {
       addable: true,
     });
     expect(issueTrackerScopeOptions(tracker, ["ENG"]).every((scope) => scope.addable)).toBe(true);
+  });
+});
+
+describe("issueTrackerSummary", () => {
+  const tracker = {
+    tracker: IssueTrackerKind.make("zentao"),
+    displayName: "Zentao",
+    host: "zentao",
+    scopeNoun: "product",
+    credential: { label: "Password", helpUrl: null },
+    connected: true,
+    account: "wangwu",
+    detail: null,
+    scopes: [],
+  };
+  const linear = IssueTrackerKind.make("linear");
+
+  it("names the tracker and its scope from the descriptor the server announced", () => {
+    expect(issueTrackerSummary(tracker, {})).toBe(
+      "Connected as wangwu · no projects linked yet. Link one to a Zentao product to list its issues.",
+    );
+  });
+
+  it("counts only the bindings this tracker's account reads", () => {
+    const bindings = {
+      "zentao:10": { tracker: tracker.tracker, scope: "10" },
+      "linear:ENG": { tracker: linear, scope: "ENG" },
+    };
+    expect(issueTrackerSummary(tracker, bindings)).toBe("Connected as wangwu · 1 project linked");
+  });
+
+  it("says which credential to add when the tracker is not connected", () => {
+    expect(issueTrackerSummary({ ...tracker, connected: false, account: null }, {})).toBe(
+      "Not connected. Add your password to list its issues.",
+    );
   });
 });
 

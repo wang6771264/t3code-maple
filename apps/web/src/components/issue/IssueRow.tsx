@@ -1,4 +1,5 @@
 import type { EnvironmentIssueEntry } from "@t3tools/client-runtime/issue-list";
+import type { IssueTrackerConnection } from "@t3tools/contracts";
 import { MessageSquareIcon } from "lucide-react";
 import { memo } from "react";
 
@@ -28,6 +29,7 @@ function IssueRowImpl({
   showScope,
   showTracker,
   environmentLabel,
+  trackers,
   onSelect,
 }: {
   entry: EnvironmentIssueEntry;
@@ -38,9 +40,11 @@ function IssueRowImpl({
   showTracker: boolean;
   /** Names the server this row was read from, where the list spans more than one. */
   environmentLabel?: string | undefined;
+  /** The trackers the list's environments announced, naming and marking a kind-only entry. */
+  trackers?: ReadonlyArray<Pick<IssueTrackerConnection, "tracker" | "displayName" | "mark">> | null;
   onSelect: (entry: IssueRowTarget) => void;
 }) {
-  const tracker = issueTrackerPresentation(entry.tracker);
+  const tracker = issueTrackerPresentation(entry.tracker, trackers);
   return (
     <div
       className={cn(

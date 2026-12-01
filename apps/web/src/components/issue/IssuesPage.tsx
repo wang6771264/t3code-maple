@@ -16,6 +16,7 @@ import type {
   IssueListInput,
   IssueListSort,
   IssueListState,
+  IssueTrackerConnection,
   IssueTrackerKind,
   IssueTrackerSummary,
   ProjectId,
@@ -98,6 +99,7 @@ import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime"
 import { useProjects } from "~/state/entities";
 import { useEnvironments, useIssuesSupported } from "~/state/environments";
 import { issueEnvironment, useIssueList } from "~/state/issues";
+import { useKnownTrackers } from "~/state/issueTrackers";
 import { useDebouncedValue } from "~/state/queries";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 
@@ -152,6 +154,7 @@ function getShortcutContext() {
 
 function hostOptionsFor(
   trackers: ReadonlyArray<IssueTrackerSummary>,
+  known: ReadonlyArray<Pick<IssueTrackerConnection, "tracker" | "displayName" | "mark">> | null,
   chosen: string | undefined,
   resolve: MessageResolver,
 ) {
@@ -173,10 +176,11 @@ function hostOptionsFor(
     ...[...hosts.values()].map((tracker) => ({
       value: tracker.host,
       label:
-        hosts.size > 1 && issueTrackerPresentation(tracker.tracker).providerName === tracker.host
+        hosts.size > 1 &&
+        issueTrackerPresentation(tracker.tracker, known).providerName === tracker.host
           ? tracker.host
-          : `${issueTrackerPresentation(tracker.tracker).providerName} (${tracker.host})`,
-      Icon: issueTrackerPresentation(tracker.tracker).Icon,
+          : `${issueTrackerPresentation(tracker.tracker, known).providerName} (${tracker.host})`,
+      Icon: issueTrackerPresentation(tracker.tracker, known).Icon,
       ...(tracker.configured
         ? {}
         : {
@@ -202,6 +206,7 @@ export function IssuesPage() {
   const capableEnvironments = environments.filter(
     (environment) => environment.serverConfig?.environment.capabilities.issues === true,
   );
+  const knownTrackers = useKnownTrackers(capableEnvironments.map((e) => e.environmentId));
   const environmentLabels = new Map(environments.map((e) => [e.environmentId, e.label] as const));
   const filterProjects = issueFilterProjects(
     projects.filter((project) =>
@@ -326,6 +331,7 @@ export function IssuesPage() {
 
   const hostOptions = hostOptionsFor(
     [...held.values()].flatMap((page) => page.answer.trackers),
+    knownTrackers,
     search.host,
     resolve,
   );
@@ -570,7 +576,7 @@ export function IssuesPage() {
         </div>
       ) : null}
       {groups.map((group) => {
-        const presentation = issueTrackerPresentation(group.tracker.tracker);
+        const presentation = issueTrackerPresentation(group.tracker.tracker, knownTrackers);
         const showScope = new Set(group.rows.map((row) => row.scope.toLowerCase())).size > 1;
         return (
           <section key={issueTrackerKey(group.tracker)} className="flex flex-col gap-1">
@@ -628,6 +634,7 @@ export function IssuesPage() {
                   selected={selected}
                   showScope={showScope}
                   showTracker={showTracker}
+                  trackers={knownTrackers}
                   {...(capableEnvironments.length > 1 && environmentLabels.has(row.environmentId)
                     ? { environmentLabel: environmentLabels.get(row.environmentId) }
                     : {})}

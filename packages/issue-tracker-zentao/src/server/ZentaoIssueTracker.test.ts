@@ -169,6 +169,17 @@ const listInput = {
 } as const;
 
 describe("ZentaoIssueTracker", () => {
+  it.effect("announces the mark clients draw beside its issues", () =>
+    Effect.gen(function* () {
+      const { tracker } = fakeZentao({});
+      const api = yield* tracker;
+      expect(api.standalone.mark).toEqual({
+        viewBox: 24,
+        d: "M4 4h16v3L7.4 17H20v3H4v-3L16.6 7H4V4Z",
+      });
+    }),
+  );
+
   it.effect("vets a credential before anything is stored", () =>
     Effect.gen(function* () {
       const { tracker, requests } = fakeZentao({

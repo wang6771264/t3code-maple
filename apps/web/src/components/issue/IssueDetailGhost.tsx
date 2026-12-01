@@ -1,4 +1,4 @@
-import type { IssueListEntry } from "@t3tools/contracts";
+import type { IssueListEntry, IssueTrackerConnection } from "@t3tools/contracts";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { ExternalLinkIcon } from "lucide-react";
 
@@ -16,10 +16,16 @@ import {
 import { IssueStateGlyph, issueTrackerPresentation } from "./issuePresentation";
 
 /** The issue panel while its detail loads, showing what the list row already knows. */
-export function IssueDetailGhost({ seed }: { seed?: IssueListEntry | null }) {
+export function IssueDetailGhost({
+  seed,
+  trackers = null,
+}: {
+  seed?: IssueListEntry | null;
+  trackers?: ReadonlyArray<Pick<IssueTrackerConnection, "tracker" | "displayName" | "mark">> | null;
+}) {
   const gt = useGT();
   const messages = useMessages();
-  const tracker = seed ? issueTrackerPresentation(seed.tracker) : null;
+  const tracker = seed ? issueTrackerPresentation(seed.tracker, trackers) : null;
   return (
     <div
       role="status"
