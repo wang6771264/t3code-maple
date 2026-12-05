@@ -875,7 +875,7 @@ function TaskForm({
       return;
     }
     if (offersPrecheck && draft.precheck.enabled && !draft.precheck.command.trim()) {
-      Dialog.alert(gt("Invalid precheck"), gt("Enter the command to run before each execution."));
+      Dialog.alert(gt`Invalid precheck`, gt`Enter the command to run before each execution.`);
       return;
     }
     const input: ScheduledTaskUpsertInput = {
@@ -1457,7 +1457,7 @@ function TaskForm({
           </View>
         </SettingsSection>
         {offersPrecheck ? (
-          <SettingsSection title={gt("Precheck", { $context: "section heading, run gate" })}>
+          <SettingsSection title={gt({ context: "section heading, run gate" })`Precheck`}>
             <View className="min-h-14 flex-row items-center gap-3 px-4 py-3">
               <View className="min-w-0 flex-1 gap-1">
                 <Text textRole="body" className="text-foreground">
@@ -1468,7 +1468,7 @@ function TaskForm({
                 </Text>
               </View>
               <ThemedSwitch
-                accessibilityLabel={gt("Precheck enabled")}
+                accessibilityLabel={gt`Precheck enabled`}
                 value={draft.precheck.enabled}
                 disabled={saving || dictationPending}
                 onValueChange={(enabled) =>
@@ -1482,10 +1482,10 @@ function TaskForm({
             {draft.precheck.enabled ? (
               <>
                 <FormField
-                  label={gt("Command", { $context: "precheck script" })}
+                  label={gt({ context: "precheck script" })`Command`}
                   disabled={saving || dictationPending}
                   value={draft.precheck.command}
-                  placeholder={gt("e.g. curl -sf https://example.com/ready")}
+                  placeholder={gt`e.g. curl -sf https://example.com/ready`}
                   borderTop
                   onChange={(command) =>
                     setDraft((current) => ({
@@ -1495,10 +1495,10 @@ function TaskForm({
                   }
                 />
                 <FormField
-                  label={gt("Timeout", { $context: "precheck, seconds" })}
+                  label={gt({ context: "precheck, seconds" })`Timeout`}
                   disabled={saving || dictationPending}
                   value={draft.precheck.timeoutSeconds}
-                  placeholder={gt("60, optional")}
+                  placeholder={gt`60, optional`}
                   borderTop
                   onChange={(timeoutSeconds) =>
                     setDraft((current) => ({
@@ -1512,10 +1512,8 @@ function TaskForm({
             {draft.task?.lastPrecheck !== undefined && draft.task.lastPrecheck.exitCode !== 0 ? (
               <Text className="border-t border-border-subtle px-4 py-3 text-sm text-danger-foreground">
                 {draft.task.lastPrecheck.timedOut || draft.task.lastPrecheck.exitCode === null
-                  ? gt("The last precheck did not finish or could not run.")
-                  : gt("The last precheck exited {code}.", {
-                      code: draft.task.lastPrecheck.exitCode,
-                    })}
+                  ? gt`The last precheck did not finish or could not run.`
+                  : gt`The last precheck exited ${{ code: draft.task.lastPrecheck.exitCode }}.`}
               </Text>
             ) : null}
           </SettingsSection>
@@ -1603,8 +1601,8 @@ function WebhookScheduleDetails({
             <>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={gt("Copy LAN webhook URL")}
-                accessibilityHint={gt("Copies the URL to the clipboard")}
+                accessibilityLabel={gt`Copy LAN webhook URL`}
+                accessibilityHint={gt`Copies the URL to the clipboard`}
                 onPress={() => void tryCopyTextWithHaptic(lan.address)}
                 className="gap-1 border-t border-border-subtle pt-2 active:opacity-70"
               >

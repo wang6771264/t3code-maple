@@ -201,11 +201,9 @@ export function precheckDraftErrors(draft: DraftState, resolve: MessageResolver 
       Number(seconds) > SCHEDULED_TASK_PRECHECK_MAX_TIMEOUT_SECONDS)
   )
     errors.push({
-      title: resolve(msg("Invalid precheck")),
+      title: resolve(msg`Invalid precheck`),
       description: resolve(
-        msg("The timeout must be whole seconds from 1 to {max}.", {
-          max: SCHEDULED_TASK_PRECHECK_MAX_TIMEOUT_SECONDS,
-        }),
+        msg`The timeout must be whole seconds from 1 to ${{ max: SCHEDULED_TASK_PRECHECK_MAX_TIMEOUT_SECONDS }}.`,
       ),
     });
   return errors;

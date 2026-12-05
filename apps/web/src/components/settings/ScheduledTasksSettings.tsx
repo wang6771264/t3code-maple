@@ -905,8 +905,8 @@ function ScheduledTaskRow({
           {task.lastPrecheck !== undefined && task.lastPrecheck.exitCode !== 0 ? (
             <span className="text-destructive">
               {task.lastPrecheck.timedOut || task.lastPrecheck.exitCode === null
-                ? gt("Precheck did not finish")
-                : gt("Precheck exited {code}", { code: task.lastPrecheck.exitCode })}
+                ? gt`Precheck did not finish`
+                : gt`Precheck exited ${{ code: task.lastPrecheck.exitCode }}`}
             </span>
           ) : null}
         </div>
@@ -2437,13 +2437,13 @@ function ScheduledTaskEditorForm({
               {draft.precheckEnabled ? (
                 <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
                   <Field
-                    label={gt("Command")}
-                    hint={gt("runs in the project folder")}
+                    label={gt`Command`}
+                    hint={gt`runs in the project folder`}
                     htmlFor="scheduled-task-precheck-command"
                   >
                     <Input
                       id="scheduled-task-precheck-command"
-                      placeholder={gt("e.g. curl -sf https://example.com/ready")}
+                      placeholder={gt`e.g. curl -sf https://example.com/ready`}
                       value={draft.precheckCommand}
                       onChange={(event) =>
                         setDraft((current) => ({
@@ -2454,8 +2454,8 @@ function ScheduledTaskEditorForm({
                     />
                   </Field>
                   <Field
-                    label={gt("Timeout")}
-                    hint={gt("seconds, optional")}
+                    label={gt`Timeout`}
+                    hint={gt`seconds, optional`}
                     htmlFor="scheduled-task-precheck-timeout"
                   >
                     <Input
@@ -2479,12 +2479,12 @@ function ScheduledTaskEditorForm({
               ) : null}
               {liveTask?.lastPrecheck && liveTask.lastPrecheck.exitCode !== 0 ? (
                 <p className="text-xs text-destructive" role="status">
-                  {gt("Last precheck failed: {reason}", {
+                  {gt`Last precheck failed: ${{
                     reason:
                       liveTask.lastPrecheck.timedOut || liveTask.lastPrecheck.exitCode === null
-                        ? gt("it did not finish or could not run.")
-                        : gt("exit code {code}", { code: liveTask.lastPrecheck.exitCode }),
-                  })}
+                        ? gt`it did not finish or could not run.`
+                        : gt`exit code ${{ code: liveTask.lastPrecheck.exitCode }}`,
+                  }}`}
                 </p>
               ) : null}
             </div>

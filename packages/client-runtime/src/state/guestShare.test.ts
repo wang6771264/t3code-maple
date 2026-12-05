@@ -33,7 +33,7 @@ describe("canShareWithGuest", () => {
       managedPolicy: { organization: "Example", lockedSettings: [], limits: { connect: false } },
     };
     expect(canShareWithGuest(true, { ...denied, directEndpoints: [] })).toBe(false);
-    expect(canShareWithGuest(true, { ...denied, directEndpoints: undefined })).toBe(false);
+    expect(canShareWithGuest(true, denied)).toBe(false);
     expect(
       canShareWithGuest(true, {
         ...denied,

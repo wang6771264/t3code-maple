@@ -45,7 +45,7 @@ export function webhookAddress(
 /** The server-resolved LAN address, or null when the server reaches no other device. */
 export function webhookLanAddress(
   endpoint: ScheduledTaskWebhookEndpoint,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): WebhookAddress | null {
   const lanUrl = endpoint.lanUrl ?? null;
   if (lanUrl === null) return null;

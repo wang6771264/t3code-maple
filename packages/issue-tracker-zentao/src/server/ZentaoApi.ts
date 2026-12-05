@@ -9,6 +9,7 @@ import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Cookies from "effect/http/Cookies";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
@@ -567,7 +568,7 @@ export const make = Effect.gen(function* () {
     if (response.status < 200 || response.status >= 300) {
       return yield* refusal(operation, response);
     }
-    const session = response.cookies.cookies["zentaosid"]?.value;
+    const session = Option.getOrUndefined(Cookies.getValue(response.cookies, "zentaosid"));
     if (session === undefined) {
       return yield* fail(
         operation,
