@@ -630,9 +630,7 @@ const decodeBuildManifest = Schema.decodeUnknownEffect(
 );
 
 const loadImmutableBuildAssets = Effect.gen(function* () {
-  const config = yield* ServerConfig.ServerConfig;
-  const staticDir =
-    config.staticDir ?? (config.devUrl ? yield* ServerConfig.resolveStaticDir() : undefined);
+  const staticDir = yield* ServerConfig.resolveServingStaticDir();
   if (!staticDir) return new Set<string>();
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -706,8 +704,7 @@ const handleStaticAndDevRequest = Effect.fn("handleStaticAndDevRequest")(
       });
     }
 
-    const staticDir =
-      config.staticDir ?? (config.devUrl ? yield* ServerConfig.resolveStaticDir() : undefined);
+    const staticDir = yield* ServerConfig.resolveServingStaticDir();
     if (!staticDir && config.devUrl) {
       // `vp run dev --share --built` prints the pairing URL before its first
       // web build lands in apps/web/dist. Reload until it does.

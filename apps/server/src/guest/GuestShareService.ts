@@ -17,8 +17,10 @@ import {
   type OrchestrationV2GetTurnItemResult,
   type OrchestrationV2ThreadHistoryPage,
   type OrchestrationV2TurnItem,
+  type ThreadGuestShare,
   ThreadId,
   TurnItemId,
+  guestShareReach,
 } from "@t3tools/contracts";
 import { chatMarkdownImageSources } from "@t3tools/shared/markdownPipeline";
 import { htmlRenderFromToolItem } from "@t3tools/shared/toolOutput";
@@ -28,6 +30,7 @@ import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import { HttpServerRequest } from "effect/http";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schedule from "effect/Schedule";
@@ -57,6 +60,7 @@ import {
 import * as DocumentText from "../provider/DocumentText.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import { isPrivateNetworkAddress } from "../startupAccess.ts";
 import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
 import { guestShareView, guestThreadModel } from "./guestView.ts";
 import {
@@ -137,6 +141,26 @@ type SessionClaims = typeof SessionClaims.Type;
 const decodeSessionClaims = Schema.decodeUnknownOption(Schema.fromJsonString(SessionClaims));
 
 const inactive = new GuestShareAccessError({ reason: "inactive" });
+
+/**
+ * The `http://` origin at which a device on the owner's network opens this server's app page, or
+ * null when none can: the server serves no page, or listens only on this computer. Read per
+ * link, so the address follows a network change.
+ */
+export class GuestLanOrigin extends Context.Reference<Effect.Effect<string | null>>(
+  "t3/guest/GuestLanOrigin",
+  { defaultValue: () => Effect.succeed(null) },
+) {}
+
+/**
+ * Whether a request arrived through a network link's own origin: addressed to it and sent from
+ * a private address. A credential forwarded elsewhere arrives under another host or from the
+ * internet, so it is refused there.
+ */
+const arrivesFromLan = (request: HttpServerRequest.HttpServerRequest, origin: string): boolean =>
+  request.headers.host?.toLowerCase() === new URL(origin).host &&
+  Option.isSome(request.peerAddress) &&
+  isPrivateNetworkAddress(request.peerAddress.value);
 
 export class GuestShareService extends Context.Service<
   GuestShareService,
@@ -293,6 +317,17 @@ const make = Effect.gen(function* () {
   const connectHostname = managedEndpoint.inspectConnector.pipe(
     Effect.map((facts) => facts?.hostname ?? null),
   );
+  const lanOrigin = yield* GuestLanOrigin;
+  /**
+   * Whether the link's host still serves this request: the tunnel for a Connect link. A network
+   * link has no tunnel, so the request itself must have arrived through that link's origin.
+   * Untraced, as it runs on every guest request like the token checks.
+   */
+  const linkServesRequest = Effect.fnUntraced(function* (share: ThreadGuestShare) {
+    if (guestShareReach(share.host) === "connect") return (yield* connectHostname) === share.host;
+    const request = yield* Effect.serviceOption(HttpServerRequest.HttpServerRequest);
+    return Option.isSome(request) && arrivesFromLan(request.value, share.host);
+  });
   // A beta: while it is off, no link opens and every guest request is refused.
   const sharingEnabled = serverSettings.getSettings.pipe(
     Effect.map((settings) => settings.guestSharingEnabled),
@@ -317,7 +352,7 @@ const make = Effect.gen(function* () {
       Effect.orDie,
     );
 
-  /** Checks a token against the live share: same id, not expired, and Connect still serving it. */
+  /** Checks a token against the live share: same id, not expired, and its host still serving. */
   const authorize = Effect.fn("GuestShareService.authorize")(function* (
     token: string,
     kind: "invite" | "session",
@@ -339,7 +374,7 @@ const make = Effect.gen(function* () {
       thread.deletedAt !== null ||
       DateTime.toEpochMillis(now) >= Date.parse(share.expiresAt) ||
       (kind === "session" && share.guestName === null) ||
-      (yield* connectHostname) !== share.host
+      !(yield* linkServesRequest(share))
     ) {
       return yield* inactive;
     }
@@ -350,7 +385,8 @@ const make = Effect.gen(function* () {
     if (!(yield* sharingEnabled)) {
       return yield* new GuestShareCreateError({ reason: "disabled" });
     }
-    const host = yield* connectHostname;
+    // Without a tunnel, the link leads to this server on the owner's own network.
+    const host = (yield* connectHostname) ?? (yield* lanOrigin);
     if (host === null) {
       return yield* new GuestShareCreateError({ reason: "connect_unavailable" });
     }
@@ -374,7 +410,8 @@ const make = Effect.gen(function* () {
       return yield* new GuestShareCreateError({ reason: "changed" });
     }
     const credential = yield* signInvite(shareId);
-    return { url: `https://${host}/guest#${credential}`, share: thread.guestShare };
+    const page = guestShareReach(host) === "lan" ? host : `https://${host}`;
+    return { url: `${page}/guest#${credential}`, share: thread.guestShare };
   });
 
   const redeem = Effect.fn("GuestShareService.redeem")(function* (request: GuestRedeemRequest) {
@@ -598,6 +635,9 @@ const make = Effect.gen(function* () {
     const untilExpiry = Effect.sleep(
       Math.max(0, Date.parse(share.expiresAt) - DateTime.toEpochMillis(yield* DateTime.now)),
     );
+    // A network link has no tunnel to lose; its host is its own origin.
+    const linkHost =
+      guestShareReach(share.host) === "lan" ? Effect.succeed(share.host) : connectHostname;
     const openingSnapshot = buildBoundedThreadStreamSnapshot({
       snapshotSequence: snapshot.snapshotSequence,
       projection: {
@@ -621,7 +661,7 @@ const make = Effect.gen(function* () {
       // keeps the guest in. Turning the beta off closes it the same way. Closing and expiry end
       // it above, with `ended`.
       Stream.interruptWhen(
-        Effect.all([connectHostname, sharingEnabled]).pipe(
+        Effect.all([linkHost, sharingEnabled]).pipe(
           Effect.repeat({
             schedule: Schedule.spaced(ACCESS_RECHECK_INTERVAL),
             until: ([host, enabled]) => host !== share.host || !enabled,

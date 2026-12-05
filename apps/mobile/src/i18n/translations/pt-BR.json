@@ -4942,6 +4942,7 @@
   "70fa09bcb72a19bb": "Criar novo link",
   "adb486dabb4bfe2c": "Criar link",
   "c0a91279ab9b7a3e": "Envie para uma pessoa. O link só pode ser usado uma vez e expira em 24 horas.",
+  "e05e9b2b4dfbf98d": "Only devices on the same network as the computer running T3 Code can open it, over an unencrypted connection.",
   "356ec2ce33231586": "O convidado vê a thread como você, incluindo a saída dos comandos e o raciocínio do agente. Cada mensagem enviada por ele aguarda sua ação.",
   "11bb30071c8d00e4": "O link só pode ser usado uma vez e expira em 24 horas.",
   "05ba3b5f06a7acfe": "Fechar arquivos",

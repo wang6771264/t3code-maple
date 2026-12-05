@@ -9,6 +9,7 @@ import {
   type GuestMessageId,
   type ScopedThreadRef,
   type ThreadGuestShare,
+  guestShareReach,
 } from "@t3tools/contracts";
 import { msg, T, useGT } from "gt-react";
 import { CheckIcon, CopyIcon, UserIcon } from "lucide-react";
@@ -61,7 +62,7 @@ export function GuestShareDialogHost() {
 type CreateState =
   | { readonly status: "idle" }
   | { readonly status: "creating" }
-  | { readonly status: "created"; readonly url: string }
+  | { readonly status: "created"; readonly url: string; readonly lan: boolean }
   | { readonly status: "failed"; readonly message: string };
 
 function GuestShareDialog({
@@ -95,7 +96,11 @@ function GuestShareDialog({
       input: { threadId: threadRef.threadId },
     });
     if (result._tag === "Success") {
-      setState({ status: "created", url: result.value.url });
+      setState({
+        status: "created",
+        url: result.value.url,
+        lan: guestShareReach(result.value.share.host) === "lan",
+      });
       return;
     }
     if (isAtomCommandInterrupted(result)) {
@@ -130,17 +135,27 @@ function GuestShareDialog({
         </DialogHeader>
         <DialogPanel>
           {state.status === "created" ? (
-            <div className="flex items-center gap-2">
-              <Input
-                readOnly
-                aria-label={gt("Guest link")}
-                value={state.url}
-                onFocus={(event) => event.currentTarget.select()}
-              />
-              <Button size="sm" variant="outline" onClick={() => copyToClipboard(state.url)}>
-                {isCopied ? <CheckIcon /> : <CopyIcon />}
-                {isCopied ? gt("Copied") : gt("Copy", { $context: "verb, copy the link" })}
-              </Button>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                <Input
+                  readOnly
+                  aria-label={gt("Guest link")}
+                  value={state.url}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+                <Button size="sm" variant="outline" onClick={() => copyToClipboard(state.url)}>
+                  {isCopied ? <CheckIcon /> : <CopyIcon />}
+                  {isCopied ? gt("Copied") : gt("Copy", { $context: "verb, copy the link" })}
+                </Button>
+              </div>
+              {state.lan ? (
+                <p className="text-muted-foreground text-xs">
+                  <T>
+                    Only devices on the same network as the computer running T3 Code can open it,
+                    over an unencrypted connection.
+                  </T>
+                </p>
+              ) : null}
             </div>
           ) : (
             <p className="text-muted-foreground text-sm">

@@ -26,7 +26,9 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Fiber from "effect/Fiber";
+import { Headers, HttpServerRequest } from "effect/http";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
@@ -90,6 +92,11 @@ const layerConnect = Layer.mock(CloudManagedEndpointRuntime)({
     protocol: "http2",
   })),
 });
+// The origin a device on the owner's network opens the app at. Null means the server listens
+// only on its own computer.
+const LAN = "http://192.168.1.5:3773";
+const lanOrigin = Ref.makeUnsafe<string | null>(null);
+const layerLanOrigin = Layer.succeed(GuestShareService.GuestLanOrigin, Ref.get(lanOrigin));
 const layerProviders = Layer.mock(ProviderRegistry.ProviderRegistry)({
   getProviders: Effect.succeed([]),
 });
@@ -151,6 +158,7 @@ const layerTest = GuestShareService.layer.pipe(
   Layer.provide(layerProviders),
   Layer.provideMerge(ServerSettings.layerTest({ guestSharingEnabled: true })),
   Layer.provide(layerConnect),
+  Layer.provide(layerLanOrigin),
   Layer.provideMerge(layerAnalytics),
   Layer.provide(ServerSecretStore.layer),
   Layer.provide(DocumentText.layer),
@@ -160,8 +168,29 @@ const layerTest = GuestShareService.layer.pipe(
 
 const threadId = ThreadId.make("thread:guest-share-service");
 
-const shareThreadFor = Effect.fn(function* (threadId: ThreadId) {
-  yield* Ref.set(hostname, "env.t3.test");
+/**
+ * A guest request as the browser that opened a link on the owner's network sends it: addressed
+ * to the link's origin, from a device on that network.
+ */
+const lanRequest = (
+  host = new URL(LAN).host,
+  peer: Option.Option<string> = Option.some("192.168.1.20"),
+) =>
+  HttpServerRequest.fromWeb(new Request(`${LAN}/api/guest/stream`)).modify({
+    headers: Headers.fromRecordUnsafe({ host }),
+    peerAddress: peer,
+  });
+const asLanGuest = <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+  request: HttpServerRequest.HttpServerRequest = lanRequest(),
+) => Effect.provideService(effect, HttpServerRequest.HttpServerRequest, request);
+
+const shareThreadFor = Effect.fn(function* (
+  threadId: ThreadId,
+  options: { readonly lan?: boolean } = {},
+) {
+  yield* Ref.set(hostname, options.lan ? null : "env.t3.test");
+  yield* Ref.set(lanOrigin, options.lan ? LAN : null);
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   yield* orchestrator.dispatch({
     type: "thread.create",
@@ -179,11 +208,78 @@ const shareThreadFor = Effect.fn(function* (threadId: ThreadId) {
   });
   const guestShares = yield* GuestShareService.GuestShareService;
   const { url } = yield* guestShares.create({ threadId });
-  assert.isTrue(url.startsWith("https://env.t3.test/guest#"));
+  assert.equal(
+    url.slice(0, url.indexOf("#")),
+    options.lan ? `${LAN}/guest` : "https://env.t3.test/guest",
+  );
   const credential = url.slice(url.indexOf("#") + 1);
   return { orchestrator, guestShares, credential };
 });
 const shareThread = shareThreadFor(threadId);
+const shareThreadOnLan = shareThreadFor(threadId, { lan: true });
+
+it.effect("refuses new links when neither T3 Connect nor the owner's network can serve them", () =>
+  Effect.gen(function* () {
+    yield* shareThreadOnLan;
+    yield* Ref.set(lanOrigin, null);
+    const guestShares = yield* GuestShareService.GuestShareService;
+    assert.equal(
+      (yield* Effect.flip(guestShares.create({ threadId }))).reason,
+      "connect_unavailable",
+    );
+  }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect("makes a link for the owner's network that opens nowhere else", () =>
+  Effect.gen(function* () {
+    const { guestShares, credential } = yield* shareThreadOnLan;
+    const { token } = yield* asLanGuest(guestShares.redeem({ credential, name: "Sam" }));
+    assert.isTrue(Exit.isSuccess(yield* Effect.exit(asLanGuest(guestShares.check(token)))));
+    // The tunnel's hostname, the internet, an unknown peer: each refuses the same session.
+    for (const request of [
+      lanRequest("env.t3.test", Option.some("127.0.0.1")),
+      lanRequest(undefined, Option.some("203.0.113.9")),
+      lanRequest(undefined, Option.none()),
+    ]) {
+      assert.isTrue(
+        Exit.isFailure(yield* Effect.exit(asLanGuest(guestShares.check(token), request))),
+      );
+    }
+    // So does a caller that is not a request at all.
+    assert.isTrue(Exit.isFailure(yield* Effect.exit(guestShares.check(token))));
+    // A link made for the network does not depend on the tunnel.
+    yield* Ref.set(hostname, "env.t3.test");
+    assert.isTrue(Exit.isSuccess(yield* Effect.exit(asLanGuest(guestShares.check(token)))));
+  }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect("keeps a network link's guest stream open where the tunnel checks would end it", () =>
+  Effect.gen(function* () {
+    const { orchestrator, guestShares, credential } = yield* shareThreadOnLan;
+    const { token } = yield* asLanGuest(guestShares.redeem({ credential, name: "Sam" }));
+    const collecting = yield* asLanGuest(
+      Effect.flatMap(guestShares.stream(token), Stream.runCollect),
+    ).pipe(Effect.forkChild);
+    yield* TestClock.adjust("2 minutes");
+    assert.isUndefined(collecting.pollUnsafe());
+    yield* orchestrator.dispatch({
+      type: "thread.guest-share.close",
+      commandId: CommandId.make("close-lan-guest-share"),
+      threadId,
+    });
+    const received = Array.from(yield* Fiber.join(collecting));
+    assert.equal(received.at(-1)?.type, "ended");
+  }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect("prefers the tunnel when T3 Connect serves the thread", () =>
+  Effect.gen(function* () {
+    const { guestShares } = yield* shareThread;
+    yield* Ref.set(lanOrigin, LAN);
+    const { url } = yield* guestShares.create({ threadId });
+    assert.equal(url.slice(0, url.indexOf("#")), "https://env.t3.test/guest");
+  }).pipe(Effect.provide(layerTest)),
+);
 
 it.effect("spends an invite once and ends the guest stream when the owner stops sharing", () =>
   Effect.gen(function* () {
@@ -1257,6 +1353,11 @@ it.effect("serves an image on the host only when an agent reply the guest sees s
     const directory = yield* fileSystem.makeTempDirectoryScoped();
     const shot = `${directory}/my shot.png`;
     const fileUrl = `${directory}/file-url.png`;
+    // The renderer normalizes a drive path to a file URL with forward slashes; a raw
+    // encodeURI would put %5C in the host position, which no URL parser accepts. The URL's
+    // path keeps those slashes, so the guest asks for the file by its forward-slash spelling.
+    const fileUrlText = `file:///${fileUrl.replaceAll("\\", "/")}`;
+    const fileUrlPath = fileUrl.replaceAll("\\", "/");
     const page = `${directory}/page.png`;
     const fromUser = `${directory}/from-user.png`;
     const unnamed = `${directory}/unnamed.png`;
@@ -1313,7 +1414,7 @@ it.effect("serves an image on the host only when an agent reply the guest sees s
       events: [
         item("item:agent-images", 1, {
           type: "assistant_message",
-          text: `Done: ![Shot](<${shot}>) ![Other](file://${encodeURI(fileUrl)}) ![Page](${page})`,
+          text: `Done: ![Shot](<${shot}>) ![Other](${fileUrlText}) ![Page](${page})`,
         }),
         // A guest's sent message is a user message; it must not open files on the host.
         item("item:guest-image", 2, { type: "user_message", text: `![Mine](${fromUser})` }),
@@ -1400,7 +1501,7 @@ it.effect("serves an image on the host only when an agent reply the guest sees s
     yield* sentItem("item:later-image");
 
     // The page still shows every reply it was sent, so each image loads.
-    for (const path of [shot, fileUrl, later]) {
+    for (const path of [shot, fileUrlPath, later]) {
       assert.deepStrictEqual(yield* guestShares.media(session, path), {
         path,
         mimeType: "image/png",

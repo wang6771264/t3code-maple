@@ -11,9 +11,10 @@ import {
 } from "./baseSchemas.ts";
 
 /**
- * A guest share lets one unauthenticated browser watch a thread over T3 Connect and propose
- * messages the owner must send or dismiss. The thread projection holds this public state; the
- * credentials are derived from the share id with a server key and never stored.
+ * A guest share lets one unauthenticated browser watch a thread, over T3 Connect or on the
+ * owner's own network, and propose messages the owner must send or dismiss. The thread
+ * projection holds this public state; the credentials are derived from the share id with a
+ * server key and never stored.
  */
 export const GUEST_SHARE_TTL_MS = 24 * 60 * 60 * 1000;
 export const GUEST_MESSAGE_MAX_LENGTH = 4_000;
@@ -42,7 +43,10 @@ export type ThreadGuestMessage = typeof ThreadGuestMessage.Type;
 
 export const ThreadGuestShare = Schema.Struct({
   id: GuestShareId,
-  /** The T3 Connect tunnel hostname the link points at. Guest routes require it to still serve. */
+  /**
+   * Where the link opens: T3 Connect's tunnel hostname, or, with no tunnel, the `http://` origin
+   * on the owner's network. Guest routes require the request to arrive through it.
+   */
   host: TrimmedNonEmptyString,
   createdAt: IsoDateTime,
   expiresAt: IsoDateTime,
@@ -51,6 +55,10 @@ export const ThreadGuestShare = Schema.Struct({
   messages: Schema.Array(ThreadGuestMessage),
 });
 export type ThreadGuestShare = typeof ThreadGuestShare.Type;
+
+/** How a link's host is reached: through T3 Connect, or on the owner's own network. */
+export const guestShareReach = (host: ThreadGuestShare["host"]): "connect" | "lan" =>
+  host.startsWith("http://") ? "lan" : "connect";
 
 export const pendingGuestMessageCount = (share: ThreadGuestShare | null | undefined): number =>
   share?.messages.filter((message) => message.status === "pending").length ?? 0;
@@ -66,7 +74,8 @@ export type GuestShareCreateResult = typeof GuestShareCreateResult.Type;
 
 const GUEST_SHARE_CREATE_MESSAGES = {
   disabled: "Guest links are off. Turn them on in Settings > Labs.",
-  connect_unavailable: "Guest links need a running T3 Connect tunnel.",
+  connect_unavailable:
+    "Guest links need T3 Connect, or a server that devices on your network can open.",
   thread_unavailable: "This thread cannot be shared.",
   read_failed: "Failed to read the shared thread.",
   changed: "The guest link changed while it was being created.",

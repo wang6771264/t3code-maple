@@ -3775,6 +3775,7 @@
   "438efc8205a48969": "Отправить сообщение от {guestName}",
   "1b8e5125412bfefb": "Поделиться с гостем",
   "356ec2ce33231586": "Гость видит тред так же, как вы, включая вывод команд и рассуждения агента. Каждое его сообщение ждёт вашего решения.",
+  "e05e9b2b4dfbf98d": "Only devices on the same network as the computer running T3 Code can open it, over an unencrypted connection.",
   "abd89e9eefedf11b": "Готово",
   "18d166056c1ab6ff": "Прекратить общий доступ",
   "7a2d510eac9e4587": "Срок гостевой ссылки истёк",

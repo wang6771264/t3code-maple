@@ -299,3 +299,9 @@ export const resolveStaticDir = Effect.fn(function* () {
   }
   return undefined;
 });
+
+/** The directory holding the app page this server serves, when it serves one. */
+export const resolveServingStaticDir = Effect.fn(function* () {
+  const config = yield* ServerConfig;
+  return config.staticDir ?? (config.devUrl ? yield* resolveStaticDir() : undefined);
+});

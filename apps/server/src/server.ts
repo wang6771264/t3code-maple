@@ -196,6 +196,7 @@ import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import * as EnvironmentAuthPolicy from "./auth/EnvironmentAuthPolicy.ts";
 import * as CloudHttp from "./cloud/http.ts";
 import * as GuestHttp from "./guest/http.ts";
+import * as GuestShareService from "./guest/GuestShareService.ts";
 import * as LinkThreadHttp from "./peer/linkThreadHttp.ts";
 import * as CloudLink from "./cloud/CloudLink.ts";
 import * as ConnectReachability from "./cloud/ConnectReachability.ts";
@@ -614,28 +615,43 @@ const layerCloudManagedEndpointRuntime = Layer.mergeAll(
   ),
 );
 
+/**
+ * Reads the bound address once and the network interfaces on each lookup, so a Wi-Fi roam
+ * moves the advertised LAN address with the machine. The lookup needs no service, so code
+ * that runs on a request can hold it.
+ */
+const lanBaseUrl = Effect.fn(function* () {
+  const server = yield* HttpServer.HttpServer;
+  const platform = yield* HostProcess.Platform;
+  const address = server.address;
+  const bound =
+    typeof address === "string" || !("port" in address)
+      ? null
+      : { host: NetAddress.formatIp(address.address), port: address.port };
+  return Effect.sync(() =>
+    bound === null ? null : lanHookBaseUrl({ bindHost: bound.host, port: bound.port, platform }),
+  );
+});
+
+// Only a server that serves the app page can open a guest on its own origin.
+const layerGuestLanOrigin = Layer.effect(
+  GuestShareService.GuestLanOrigin,
+  Effect.flatMap(ServerConfig.resolveServingStaticDir(), (staticDir) =>
+    staticDir ? lanBaseUrl() : Effect.succeed(Effect.succeed(null)),
+  ),
+);
+
 const layerScheduledTaskWebhookOrigin = Layer.effect(
   ScheduledTaskWebhookOrigin,
   Effect.gen(function* () {
     const secrets = yield* ServerSecretStore.ServerSecretStore;
-    // The bound address is fixed for the process lifetime; interfaces are read per
-    // lookup so a Wi-Fi roam moves the advertised LAN address with the machine.
-    const server = yield* HttpServer.HttpServer;
-    const platform = yield* HostProcess.Platform;
-    const address = server.address;
-    const lanBind =
-      typeof address === "string" || !("port" in address)
-        ? null
-        : { host: NetAddress.formatIp(address.address), port: address.port };
+    const readLanBaseUrl = yield* lanBaseUrl();
     return Effect.gen(function* () {
       const [relayUrl, tunnelConfig] = yield* Effect.all([
         secrets.get(RELAY_URL_SECRET),
         secrets.get(CLOUD_ENDPOINT_RUNTIME_CONFIG),
       ]).pipe(Effect.orElseSucceed(() => [Option.none(), Option.none()] as const));
-      const lanBaseUrl =
-        lanBind === null
-          ? null
-          : lanHookBaseUrl({ bindHost: lanBind.host, port: lanBind.port, platform });
+      const lanBaseUrl = yield* readLanBaseUrl;
       if (Option.isNone(relayUrl) || Option.isNone(tunnelConfig)) {
         return { relayHookBaseUrl: null, lanBaseUrl };
       }
@@ -676,6 +692,7 @@ const layerOrchestrationV2Runtime = RuntimeLayer.layerProduction.pipe(
   Layer.provide(UsageLimitSources.layerResetFallback),
   Layer.provide(layerTaskFolders),
   Layer.provide(layerScheduledTaskWebhookOrigin),
+  Layer.provide(layerGuestLanOrigin),
   Layer.provide(ProviderUsageAnalytics.layer),
   Layer.provide(layerCheckpointStore),
   Layer.provide(layerGitWorkflow),

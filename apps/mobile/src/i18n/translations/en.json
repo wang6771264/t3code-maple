@@ -4950,6 +4950,7 @@
   "70fa09bcb72a19bb": "Create new link",
   "adb486dabb4bfe2c": "Create link",
   "c0a91279ab9b7a3e": "Send it to one person. It works once and expires in 24 hours.",
+  "e05e9b2b4dfbf98d": "Only devices on the same network as the computer running T3 Code can open it, over an unencrypted connection.",
   "356ec2ce33231586": "The guest sees the thread as you do, including command output and the agent's reasoning. Each message they send waits for you.",
   "11bb30071c8d00e4": "The link works once and expires in 24 hours.",
   "05ba3b5f06a7acfe": "Close files",

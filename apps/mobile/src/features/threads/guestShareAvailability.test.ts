@@ -26,4 +26,19 @@ describe("mobile guest sharing availability", () => {
       }),
     ).toBe(true);
   });
+
+  it("offers network links where a Connect policy still leaves the server reachable", () => {
+    const denied = {
+      settings: { guestSharingEnabled: true },
+      managedPolicy: { organization: "Example", lockedSettings: [], limits: { connect: false } },
+    };
+    expect(canShareWithGuest(true, { ...denied, directEndpoints: [] })).toBe(false);
+    expect(canShareWithGuest(true, { ...denied, directEndpoints: undefined })).toBe(false);
+    expect(
+      canShareWithGuest(true, {
+        ...denied,
+        directEndpoints: [{ kind: "lan", httpBaseUrl: "http://192.168.1.5:3773/" }],
+      }),
+    ).toBe(true);
+  });
 });

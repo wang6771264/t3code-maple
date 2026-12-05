@@ -4,7 +4,18 @@ import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import { HttpServerRequest } from "effect/http";
 
-import { readSubmission } from "./http.ts";
+import { guestSessionCookieOptions, readSubmission } from "./http.ts";
+
+it.effect("keeps the guest session cookie off Secure where a network link runs on plain HTTP", () =>
+  Effect.gen(function* () {
+    const arrived = (headers: Record<string, string>) =>
+      HttpServerRequest.fromWeb(
+        new Request("http://192.168.1.5:3773/api/guest/redeem", { headers }),
+      );
+    assert.isFalse(guestSessionCookieOptions(arrived({})).secure);
+    assert.isTrue(guestSessionCookieOptions(arrived({ "x-forwarded-proto": "https" })).secure);
+  }),
+);
 
 it.effect("keeps a JSON file a guest attaches as a file, not a form field", () =>
   Effect.gen(function* () {

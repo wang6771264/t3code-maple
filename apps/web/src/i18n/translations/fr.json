@@ -3776,6 +3776,7 @@
   "438efc8205a48969": "Envoyer le message de {guestName}",
   "1b8e5125412bfefb": "Partager avec un invité",
   "356ec2ce33231586": "L’invité voit le fil comme vous, y compris la sortie des commandes et le raisonnement de l’agent. Chaque message qu’il envoie attend votre validation.",
+  "e05e9b2b4dfbf98d": "Only devices on the same network as the computer running T3 Code can open it, over an unencrypted connection.",
   "abd89e9eefedf11b": "Terminé",
   "18d166056c1ab6ff": "Arrêter le partage",
   "7a2d510eac9e4587": "Lien invité expiré",

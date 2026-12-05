@@ -4930,6 +4930,7 @@
   "70fa09bcb72a19bb": "创建新链接",
   "adb486dabb4bfe2c": "创建链接",
   "c0a91279ab9b7a3e": "请发送给一个人。链接仅限使用一次，并在 24 小时后过期。",
+  "e05e9b2b4dfbf98d": "Only devices on the same network as the computer running T3 Code can open it, over an unencrypted connection.",
   "356ec2ce33231586": "访客看到的会话与你看到的相同，包括命令输出和代理的推理过程。他们发送的每条消息都会等待你处理。",
   "11bb30071c8d00e4": "链接仅限使用一次，并在 24 小时后过期。",
   "05ba3b5f06a7acfe": "关闭文件",

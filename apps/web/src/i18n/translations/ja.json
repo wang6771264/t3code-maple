@@ -3772,6 +3772,7 @@
   "438efc8205a48969": "{guestName} からのメッセージを送信",
   "1b8e5125412bfefb": "ゲストと共有",
   "356ec2ce33231586": "ゲストには、コマンドの出力やエージェントの推論を含め、あなたと同じようにスレッドが表示されます。ゲストが送信したメッセージは、すべてあなたの確認を待ちます。",
+  "e05e9b2b4dfbf98d": "Only devices on the same network as the computer running T3 Code can open it, over an unencrypted connection.",
   "abd89e9eefedf11b": "完了",
   "18d166056c1ab6ff": "共有を停止",
   "7a2d510eac9e4587": "ゲストリンクの期限が切れました",

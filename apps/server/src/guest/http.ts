@@ -28,9 +28,11 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse, Multipart } from "ef
 import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
 
 import { htmlRenderFileName } from "@t3tools/shared/htmlRender";
+import * as Option from "effect/Option";
 
 import { eventStreamResponse } from "../eventStreamResponse.ts";
 import { assetFileResponse, downloadContentDisposition } from "../http.ts";
+import { requestUrl } from "../requestUrl.ts";
 import type { GuestUpload } from "./guestAttachments.ts";
 import { GuestShareAccessError, GuestShareService } from "./GuestShareService.ts";
 
@@ -92,7 +94,7 @@ const itemParam = Effect.map(HttpServerRequest.HttpServerRequest, (request) =>
   new URLSearchParams(request.url.split("?", 2)[1] ?? "").get("item"),
 );
 
-// Guest JSON bodies are a name or one message; anyone who can reach the tunnel can post them.
+// Guest JSON bodies are a name or one message; anyone who can reach the server can post them.
 const JSON_MAX_BODY_BYTES = 64 * 1024;
 const readJson = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
@@ -105,6 +107,15 @@ const readJson = Effect.gen(function* () {
   );
 });
 
+// Plaintext LAN servers still need the cookie; TLS arrives through a proxy that sets X-Forwarded-Proto.
+export const guestSessionCookieOptions = (request: HttpServerRequest.HttpServerRequest) => ({
+  httpOnly: true,
+  secure: Option.exists(requestUrl(request), (url) => url.protocol === "https:"),
+  sameSite: "strict" as const,
+  path: GUEST_ROUTE_PREFIX,
+  maxAge: Duration.millis(GUEST_SHARE_TTL_MS),
+});
+
 const redeemRoute = HttpRouter.add(
   "POST",
   `${GUEST_ROUTE_PREFIX}/redeem`,
@@ -112,16 +123,11 @@ const redeemRoute = HttpRouter.add(
     const body = yield* readJson.pipe(Effect.flatMap(decodeRedeem), Effect.option);
     if (body._tag === "None") return yield* badRequest;
     const guestShares = yield* GuestShareService;
+    const cookie = guestSessionCookieOptions(yield* HttpServerRequest.HttpServerRequest);
     return yield* guestShares.redeem(body.value).pipe(
       Effect.flatMap(({ token, shareId }) =>
         HttpServerResponse.empty({ status: 204, headers: NO_STORE }).pipe(
-          HttpServerResponse.setCookie(guestSessionCookieName(shareId), token, {
-            httpOnly: true,
-            secure: true,
-            sameSite: "strict",
-            path: GUEST_ROUTE_PREFIX,
-            maxAge: Duration.millis(GUEST_SHARE_TTL_MS),
-          }),
+          HttpServerResponse.setCookie(guestSessionCookieName(shareId), token, cookie),
         ),
       ),
       Effect.catchTags({ GuestShareAccessError: errorResponse }),

@@ -1,14 +1,18 @@
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ServerConfig } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
 import { environmentPresentations } from "~/state/presentation";
 import { serverEnvironment } from "~/state/server";
 
+const reachedOnLan = (config: Pick<ServerConfig, "directEndpoints"> | undefined) =>
+  config?.directEndpoints?.some((endpoint) => endpoint.kind === "lan") ?? false;
+
 /**
  * Whether this environment offers "Share with guest": the user may create links there, and its
  * Guest links beta is on (Settings > Labs). The server refuses links while the beta is off.
- * Guests arrive through T3 Connect, so a policy that turns Connect off hides sharing too.
+ * Guests arrive through T3 Connect or, at the server itself, on the owner's network. A policy
+ * that turns Connect off leaves only the second, so it hides sharing where that cannot work.
  */
 export const canShareWithGuestAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get) => {
@@ -16,7 +20,8 @@ export const canShareWithGuestAtom = Atom.family((environmentId: EnvironmentId) 
     return (
       get(serverEnvironment.createGuestShare.permissionAtom(environmentId)) &&
       serverConfig?.settings.guestSharingEnabled === true &&
-      managedCapabilityDenial(serverConfig.managedPolicy, "connect") === undefined
+      (reachedOnLan(serverConfig) ||
+        managedCapabilityDenial(serverConfig.managedPolicy, "connect") === undefined)
     );
   }).pipe(Atom.withLabel(`guest-share:available:${environmentId}`)),
 );
