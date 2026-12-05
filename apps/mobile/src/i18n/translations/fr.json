@@ -13600,5 +13600,13 @@
   "1ab119761e56e578": "Définit les apparences claire et sombre",
   "24acaf6376f08666": ["Thème ", ["theme"]],
   "fc81bc22e1922b68": ["Apparence ", ["mode"]],
-  "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours."
+  "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours.",
+  "55393098bd856131": ["Prochaine reconnexion à ", ["time"]],
+  "784b49560c5d717d": "Aucun projet pour le moment",
+  "fb17f286078b53e1": "Aucun projet correspondant",
+  "494dc2579df043ac": "Essayez un autre nom de projet ou chemin d’espace de travail.",
+  "715bb3406a22f84d": "Chaque dépôt part de sa propre branche par défaut",
+  "7c8d8879807f87f4": "Afficher moins",
+  "31339673e5f0d894": "Afficher plus",
+  "c197c95f5ed66584": "Seul cet ordinateur peut appeler cette adresse. Associez T3 Connect pour obtenir une URL publique."
 }

@@ -13340,5 +13340,13 @@
   "1ab119761e56e578": "Sets both light and dark appearances",
   "24acaf6376f08666": [["theme"], " theme"],
   "fc81bc22e1922b68": [["mode"], " appearance"],
-  "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show."
+  "8d545d54c0a9e950": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show.",
+  "55393098bd856131": ["Next reconnect at ", ["time"]],
+  "784b49560c5d717d": "No projects yet",
+  "fb17f286078b53e1": "No matching projects",
+  "494dc2579df043ac": "Try a different project name or workspace path.",
+  "715bb3406a22f84d": "Each repository starts from its own default branch",
+  "7c8d8879807f87f4": "Show less",
+  "31339673e5f0d894": "Show more",
+  "c197c95f5ed66584": "Only this computer can call this address. Link T3 Connect for a public URL."
 }

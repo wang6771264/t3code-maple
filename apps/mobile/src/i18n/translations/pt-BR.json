@@ -13543,5 +13543,13 @@
   "1ab119761e56e578": "Define as aparências clara e escura",
   "24acaf6376f08666": ["Tema ", ["theme"]],
   "fc81bc22e1922b68": ["Aparência ", ["mode"]],
-  "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem."
+  "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem.",
+  "55393098bd856131": ["Próxima reconexão às ", ["time"]],
+  "784b49560c5d717d": "Ainda não há projetos",
+  "fb17f286078b53e1": "Nenhum projeto correspondente",
+  "494dc2579df043ac": "Tente outro nome de projeto ou caminho de workspace.",
+  "715bb3406a22f84d": "Cada repositório começa a partir do seu próprio branch padrão",
+  "7c8d8879807f87f4": "Mostrar menos",
+  "31339673e5f0d894": "Mostrar mais",
+  "c197c95f5ed66584": "Só este computador pode acessar este endereço. Vincule o T3 Connect para ter uma URL pública."
 }

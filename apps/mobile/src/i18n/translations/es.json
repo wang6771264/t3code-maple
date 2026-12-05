@@ -13555,5 +13555,13 @@
   "1ab119761e56e578": "Define las apariencias clara y oscura",
   "24acaf6376f08666": ["Tema ", ["theme"]],
   "fc81bc22e1922b68": ["Apariencia ", ["mode"]],
-  "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran."
+  "8d545d54c0a9e950": "Oculta los comandos, ediciones y búsquedas que ejecutan los agentes. Ocultar las correctas mantiene los fallos. Zen solo muestra las respuestas finales. Las aprobaciones, preguntas y errores siempre se muestran.",
+  "55393098bd856131": ["Próxima reconexión a las ", ["time"]],
+  "784b49560c5d717d": "Aún no hay proyectos",
+  "fb17f286078b53e1": "No hay proyectos coincidentes",
+  "494dc2579df043ac": "Prueba con otro nombre de proyecto u otra ruta de espacio de trabajo.",
+  "715bb3406a22f84d": "Cada repositorio parte de su propia rama predeterminada",
+  "7c8d8879807f87f4": "Mostrar menos",
+  "31339673e5f0d894": "Mostrar más",
+  "c197c95f5ed66584": "Solo este equipo puede llamar a esta dirección. Vincula T3 Connect para tener una URL pública."
 }
