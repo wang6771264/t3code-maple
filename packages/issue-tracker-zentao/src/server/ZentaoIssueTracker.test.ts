@@ -418,11 +418,39 @@ describe("ZentaoIssueTracker", () => {
             status: 200,
           });
         },
+        // The resolve page writes the 方案 and moves the status, which the REST PUT cannot.
+        "POST /bug-resolve-101.html": (seen) => {
+          const form = seen.body as Record<string, string>;
+          record = {
+            ...record,
+            status: "resolved",
+            resolution: form["resolution"] ?? "",
+            resolvedBy: user("wangwu", "王五"),
+            resolvedDate: "2026-12-07T02:00:00.000Z",
+          };
+          return new Response("<script>parent.location='/bug-view-101.html';</script>", {
+            status: 200,
+          });
+        },
+        // The close page is what moves a resolved bug to closed.
+        "POST /bug-close-101.html": () => {
+          record = {
+            ...record,
+            status: "closed",
+            closedBy: user("wangwu", "王五"),
+            closedDate: "2026-12-07T03:00:00.000Z",
+          };
+          return new Response("<script>parent.location='/bug-view-101.html';</script>", {
+            status: 200,
+          });
+        },
         "GET /api.php/v1/bugs/101": () => record,
         "GET /api.php/v1/user": () => ({ profile: user("wangwu", "王五") }),
-        // The instance answers a PUT with the bug as it was, before the change lands.
+        // The instance answers a PUT with the bug as it was, before the change lands. It takes
+        // the 方案 field but leaves `status` alone — the bug that this tracker once walked into.
         "PUT /api.php/v1/bugs/101": (seen) => {
-          const next = { ...record, ...(seen.body as Record<string, unknown>) };
+          const { status: _ignored, ...accepted } = seen.body as Record<string, unknown>;
+          const next = { ...record, ...accepted };
           // The instance names people as objects; a cleared one reads back as null.
           for (const field of ["resolvedBy", "closedBy", "assignedTo", "openedBy"]) {
             if (typeof next[field] === "string") {
@@ -456,13 +484,16 @@ describe("ZentaoIssueTracker", () => {
       const activates = requests.filter((seen) => seen.path.endsWith("/bug-activate-101.html"));
       expect(activates.length).toBe(1);
       expect(activates[0]!.body).toEqual({ assignedTo: "wangwu", comment: "" });
-      const writes = requests
-        .filter((seen) => seen.method === "PUT")
-        .map((seen) => seen.body as Record<string, unknown>);
-      expect(writes).toEqual([
-        { status: "resolved", resolution: "fixed", resolvedBy: "wangwu" },
-        { status: "closed", closedBy: "wangwu" },
-      ]);
+      // Resolving and closing ride their own pages: the REST PUT takes the 方案 but never the
+      // status, so a move through it would leave the bug open.
+      const resolves = requests.filter((seen) => seen.path.endsWith("/bug-resolve-101.html"));
+      expect(resolves.length).toBe(1);
+      expect(resolves[0]!.body).toEqual({ resolution: "fixed", resolvedBuild: "", comment: "" });
+      expect(resolves[0]!.headers["cookie"]).toBe("zentaosid=sid1");
+      const closes = requests.filter((seen) => seen.path.endsWith("/bug-close-101.html"));
+      expect(closes.length).toBe(1);
+      expect(closes[0]!.body).toEqual({ comment: "" });
+      expect(requests.filter((seen) => seen.method === "PUT")).toEqual([]);
     }),
   );
 
@@ -484,6 +515,32 @@ describe("ZentaoIssueTracker", () => {
       expect(requests.some((seen) => seen.method === "PUT")).toBe(false);
       expect(requests.some((seen) => seen.path.includes("bug-batchConfirm"))).toBe(false);
       expect(requests.some((seen) => seen.path.includes("user-login"))).toBe(false);
+    }),
+  );
+
+  it.effect("reports a resolve the instance did not apply instead of claiming success", () =>
+    Effect.gen(function* () {
+      // The resolve page answers as if it worked, but the bug stays active. Only the read-back
+      // catches it, which is why a move is never trusted from its response.
+      const record = { ...detail(), confirmed: 0, activatedCount: 0 };
+      const { tracker } = fakeZentao({
+        "POST /api.php/v1/tokens": () => ({ token: "tok1" }),
+        "POST /user-login.html": () =>
+          new Response(null, { status: 200, headers: { "set-cookie": "zentaosid=sid1" } }),
+        "POST /bug-resolve-101.html": () =>
+          new Response("<script>parent.location='/bug-view-101.html';</script>", { status: 200 }),
+        "GET /api.php/v1/bugs/101": () => record,
+        "GET /api.php/v1/user": () => ({ profile: user("wangwu", "王五") }),
+      });
+      const api = yield* tracker;
+      const refused = yield* api.setState!({
+        cwd: target.cwd,
+        host: target.host,
+        scope: "10",
+        key: "101",
+        state: "已解决",
+      }).pipe(Effect.flip);
+      expect(refused.detail).toBe("Zentao did not apply the move; the bug stayed where it was.");
     }),
   );
 

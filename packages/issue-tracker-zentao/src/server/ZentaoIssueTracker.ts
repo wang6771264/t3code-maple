@@ -221,31 +221,10 @@ const sameAccount = (user: ZentaoApi.ZentaoUser | null | undefined, account: str
   (user?.account ?? "").trim().toLowerCase() === account.trim().toLowerCase();
 
 /**
- * The API write that moves a bug to the named state, or null when ZenTao's model refuses the
- * transition: only an active bug resolves, only a resolved one closes. Confirming and reopening
- * ride separate web routes, so they are not patches.
+ * The 方案 a resolve writes when the move names none. ZenTao's own resolve page defaults to
+ * 已解决 (fixed), so a bug resolved from here matches one resolved there.
  */
-function movePatch(
-  bug: ZentaoApi.ZentaoBug,
-  name: string,
-  account: string,
-): {
-  readonly status?: "active" | "resolved" | "closed";
-  readonly resolution?: string;
-  readonly resolvedBy?: string;
-  readonly closedBy?: string;
-} | null {
-  switch (name) {
-    case "已解决":
-      return bug.status === "active"
-        ? { status: "resolved", resolution: "fixed", resolvedBy: account }
-        : null;
-    case "已关闭":
-      return bug.status === "resolved" ? { status: "closed", closedBy: account } : null;
-    default:
-      return null;
-  }
-}
+const DEFAULT_RESOLUTION = "fixed";
 
 /** Why the move to a state was refused, said the way ZenTao's workflow says it. */
 const REFUSALS: Record<string, string> = {
@@ -452,13 +431,19 @@ export const make: Effect.Effect<StandaloneIssueTrackerApi, never, ZentaoApi.Zen
           }
           const me = yield* zentao.viewer();
           yield* zentao.activateBug(key, me.account);
-        } else {
-          const account = yield* zentao.viewer().pipe(Effect.map((me) => me.account));
-          const patch = movePatch(bug, target, account);
-          if (patch === null) {
+        } else if (target === "已解决") {
+          // The API PUT writes `resolution` but leaves `status` at active, so a bug resolved
+          // through it reads as open with a 方案 filled in. The resolve page moves both.
+          if (bug.status !== "active") {
             return yield* ZentaoApi.fail("setState", "failed", REFUSALS[target]!);
           }
-          yield* zentao.updateBug(key, patch);
+          yield* zentao.resolveBug(key, DEFAULT_RESOLUTION);
+        } else {
+          // Closing has the same PUT limitation: only the close page moves `status`.
+          if (bug.status !== "resolved") {
+            return yield* ZentaoApi.fail("setState", "failed", REFUSALS[target]!);
+          }
+          yield* zentao.closeBug(key);
         }
         // The writes answer with the bug as it was, and a refused move answers HTTP 200, so the
         // read-back is the only proof the move took.

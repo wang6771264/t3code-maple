@@ -216,6 +216,10 @@ export class ZentaoApi extends Context.Service<
      * Rewrites the named fields of a bug. ZenTao's model refuses some transitions silently and
      * answers every PUT with the bug as it was before, so the caller must read the bug back and
      * verify, never trust this response.
+     *
+     * It does **not** move `status`: a PUT carrying `status: "resolved"` writes the 方案 and
+     * leaves the bug open. Every workflow move (确认, 解决, 关闭, 激活) therefore rides its own
+     * web page — see `confirmBug`, `resolveBug`, `closeBug` and `activateBug`.
      */
     readonly updateBug: (
       key: string,
@@ -243,6 +247,22 @@ export class ZentaoApi extends Context.Service<
       key: string,
       assignedTo: string,
     ) => Effect.Effect<void, IssueTrackerError>;
+    /**
+     * Resolves a bug (ZenTao's 解决) through its web page. The REST API's PUT takes the
+     * `resolution` field but leaves `status` alone, so a bug resolved that way reads as open with
+     * a 方案 filled in. The page posts `resolution`, `resolvedBuild` and `comment`; the caller
+     * still verifies by reading the bug back.
+     */
+    readonly resolveBug: (
+      key: string,
+      resolution: string,
+    ) => Effect.Effect<void, IssueTrackerError>;
+    /**
+     * Closes a bug (ZenTao's 关闭) through its web page, for the same reason: the REST API's PUT
+     * does not move `status`. Only a resolved bug closes. The caller still verifies by reading the
+     * bug back.
+     */
+    readonly closeBug: (key: string) => Effect.Effect<void, IssueTrackerError>;
     readonly users: (
       credential?: IssueTrackerCredential,
     ) => Effect.Effect<ReadonlyArray<ZentaoUser>, IssueTrackerError>;
@@ -650,6 +670,29 @@ export const make = Effect.gen(function* () {
         { assignedTo, comment: "" },
       );
     }),
+
+    resolveBug: Effect.fn("ZentaoApi.resolveBug")(function* (key, resolution) {
+      const connection = yield* stored("resolveBug");
+      // `resolvedBuild` is the build the fix lands in; ZenTao takes the empty value as "not
+      // chosen", which its own page also allows.
+      return yield* runWebMove(
+        "resolveBug",
+        connection,
+        `/bug-resolve-${encodeURIComponent(key)}.html`,
+        { resolution, resolvedBuild: "", comment: "" },
+      );
+    }),
+
+    closeBug: Effect.fn("ZentaoApi.closeBug")(function* (key) {
+      const connection = yield* stored("closeBug");
+      return yield* runWebMove(
+        "closeBug",
+        connection,
+        `/bug-close-${encodeURIComponent(key)}.html`,
+        { comment: "" },
+      );
+    }),
+
     users,
   });
 });
