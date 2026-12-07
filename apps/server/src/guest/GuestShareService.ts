@@ -417,6 +417,7 @@ const make = Effect.gen(function* () {
         threadId: input.threadId,
         shareId,
         host,
+        ...(input.autoRun === true ? { autoRun: true } : {}),
         expiresAt,
       })
       .pipe(Effect.mapError(() => new GuestShareCreateError({ reason: "thread_unavailable" })));

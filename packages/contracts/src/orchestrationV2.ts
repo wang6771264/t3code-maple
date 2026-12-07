@@ -4193,6 +4193,7 @@ const OrchestrationV2InternalCommand = Schema.Union([
     threadId: ThreadId,
     shareId: GuestShareId,
     host: TrimmedNonEmptyString,
+    autoRun: Schema.optional(Schema.Literal(true)),
     expiresAt: IsoDateTime,
   }),
   Schema.Struct({

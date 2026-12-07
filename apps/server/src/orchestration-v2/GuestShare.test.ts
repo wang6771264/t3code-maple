@@ -48,32 +48,34 @@ const threadId = ThreadId.make("thread:guest-share");
 const shareId = GuestShareId.make("share:one");
 const guestMessageId = GuestMessageId.make("guest-message:one");
 
-const setup = Effect.gen(function* () {
-  const orchestrator = yield* Orchestrator.OrchestratorV2;
-  yield* orchestrator.dispatch({
-    type: "thread.create",
-    commandId: CommandId.make("create-guest-share"),
-    threadId,
-    projectId: ProjectId.make("project:guest-share"),
-    title: "Review me",
-    modelSelection: { instanceId, model: "gpt-5.1-codex" },
-    runtimeMode: "full-access",
-    interactionMode: "default",
-    branch: null,
-    worktreePath: null,
-    createdBy: "user",
-    creationSource: "web",
+const setup = (options: { readonly autoRun?: boolean } = {}) =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    yield* orchestrator.dispatch({
+      type: "thread.create",
+      commandId: CommandId.make("create-guest-share"),
+      threadId,
+      projectId: ProjectId.make("project:guest-share"),
+      title: "Review me",
+      modelSelection: { instanceId, model: "gpt-5.1-codex" },
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      createdBy: "user",
+      creationSource: "web",
+    });
+    yield* orchestrator.dispatch({
+      type: "thread.guest-share.open",
+      commandId: CommandId.make("open-guest-share"),
+      threadId,
+      shareId,
+      host: "env.t3.test",
+      ...(options.autoRun === true ? { autoRun: true } : {}),
+      expiresAt: DateTime.formatIso(DateTime.add(yield* DateTime.now, { hours: 24 })),
+    });
+    return orchestrator;
   });
-  yield* orchestrator.dispatch({
-    type: "thread.guest-share.open",
-    commandId: CommandId.make("open-guest-share"),
-    threadId,
-    shareId,
-    host: "env.t3.test",
-    expiresAt: DateTime.formatIso(DateTime.add(yield* DateTime.now, { hours: 24 })),
-  });
-  return orchestrator;
-});
 
 const sendGuestMessage = (orchestrator: Orchestrator.OrchestratorV2["Service"], id: string) =>
   orchestrator.dispatch({
@@ -91,7 +93,7 @@ const sendGuestMessage = (orchestrator: Orchestrator.OrchestratorV2["Service"], 
 
 it.effect("redeems a guest link once and sends each guest message once, with its turn", () =>
   Effect.gen(function* () {
-    const orchestrator = yield* setup;
+    const orchestrator = yield* setup();
     const projections = yield* ProjectionStore.ProjectionStoreV2;
     const redeem = (id: string) =>
       orchestrator.dispatch({
@@ -155,7 +157,7 @@ it.effect("redeems a guest link once and sends each guest message once, with its
 
 it.effect("rejects guest messages until the link is redeemed and after archive", () =>
   Effect.gen(function* () {
-    const orchestrator = yield* setup;
+    const orchestrator = yield* setup();
     const projections = yield* ProjectionStore.ProjectionStoreV2;
     const submit = orchestrator.dispatch({
       type: "thread.guest-message.submit",
@@ -178,7 +180,7 @@ it.effect("rejects guest messages until the link is redeemed and after archive",
 
 it.effect("brings a settled thread back when its guest sends a request", () =>
   Effect.gen(function* () {
-    const orchestrator = yield* setup;
+    const orchestrator = yield* setup();
     const projections = yield* ProjectionStore.ProjectionStoreV2;
     yield* orchestrator.dispatch({
       type: "thread.guest-share.redeem",
@@ -207,5 +209,58 @@ it.effect("brings a settled thread back when its guest sends a request", () =>
     const { thread } = yield* projections.getThreadProjection(threadId);
     assert.isNull(thread.settledOverride);
     assert.isNull(thread.settledAt);
+  }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect("an autoRun share marks a submitted message sent so it runs without approval", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* setup({ autoRun: true });
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    yield* orchestrator.dispatch({
+      type: "thread.guest-share.redeem",
+      commandId: CommandId.make("redeem-auto"),
+      threadId,
+      shareId,
+      guestName: "Sam",
+    });
+    yield* orchestrator.dispatch({
+      type: "thread.guest-message.submit",
+      commandId: CommandId.make("submit-auto"),
+      threadId,
+      shareId,
+      guestMessageId,
+      text: "Run me now",
+    });
+    // The decider itself filed the message as sent: nothing waits for the owner, and the
+    // auto-run reactor's dispatch of this id becomes the turn.
+    const projection = yield* projections.getThreadProjection(threadId);
+    assert.deepEqual(
+      projection.thread.guestShare?.messages.map((message) => message.status),
+      ["sent"],
+    );
+    assert.equal((yield* projections.getThreadShell(threadId))?.pendingGuestMessageCount, 0);
+  }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect("a plain share keeps waiting guest messages pending for the owner", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* setup();
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    yield* orchestrator.dispatch({
+      type: "thread.guest-share.redeem",
+      commandId: CommandId.make("redeem-plain"),
+      threadId,
+      shareId,
+      guestName: "Sam",
+    });
+    yield* orchestrator.dispatch({
+      type: "thread.guest-message.submit",
+      commandId: CommandId.make("submit-plain"),
+      threadId,
+      shareId,
+      guestMessageId,
+      text: "Waiting",
+    });
+    assert.equal((yield* projections.getThreadShell(threadId))?.pendingGuestMessageCount, 1);
   }).pipe(Effect.provide(layerTest)),
 );

@@ -48,6 +48,12 @@ export const ThreadGuestShare = Schema.Struct({
    * on the owner's network. Guest routes require the request to arrive through it.
    */
   host: TrimmedNonEmptyString,
+  /**
+   * When set, a guest message runs as a turn the moment it arrives, without the owner approving
+   * it first. It still runs in the thread's permission mode, so approvals an agent asks for come
+   * back to the owner.
+   */
+  autoRun: Schema.optional(Schema.Literal(true)),
   createdAt: IsoDateTime,
   expiresAt: IsoDateTime,
   /** Set once, when the guest redeems the link. */
@@ -63,7 +69,11 @@ export const guestShareReach = (host: ThreadGuestShare["host"]): "connect" | "la
 export const pendingGuestMessageCount = (share: ThreadGuestShare | null | undefined): number =>
   share?.messages.filter((message) => message.status === "pending").length ?? 0;
 
-export const GuestShareCreateInput = Schema.Struct({ threadId: ThreadId });
+export const GuestShareCreateInput = Schema.Struct({
+  threadId: ThreadId,
+  /** Marks the share so guest messages run without the owner approving each one. */
+  autoRun: Schema.optional(Schema.Literal(true)),
+});
 export type GuestShareCreateInput = typeof GuestShareCreateInput.Type;
 
 export const GuestShareCreateResult = Schema.Struct({

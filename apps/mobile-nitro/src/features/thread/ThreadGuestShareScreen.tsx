@@ -20,6 +20,7 @@ import { environmentServerConfigsAtom } from "../../state/threadList.ts";
 import { environmentThreadDetails } from "../../state/threads.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Icon } from "../../ui/Icon.tsx";
+import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { copyText, shareUrl, showAlert } from "../../ui/uikit.ts";
@@ -86,6 +87,8 @@ export function ThreadGuestShareScreen() {
   const canCreate = useAtomValue(serverEnvironment.createGuestShare.permissionAtom(environmentId));
   const [state, setState] = useState<CreateState>({ status: "idle" });
   const [copiedAt, setCopiedAt] = useState<number | null>(null);
+  // An autoRun share runs each guest message as a turn the moment it arrives.
+  const [autoRun, setAutoRun] = useState(false);
   const copyEnded = useDeadlinePassed(copiedAt === null ? null : copiedAt + COPY_FEEDBACK_MS);
   const copied = copiedAt !== null && !copyEnded;
   const creating = state.status === "creating";
@@ -100,7 +103,7 @@ export function ThreadGuestShareScreen() {
     const result = await runAtomCommand(
       appAtomRegistry,
       serverEnvironment.createGuestShare,
-      { environmentId, input: { threadId } },
+      { environmentId, input: { threadId, ...(autoRun ? { autoRun: true } : {}) } },
       { reportFailure: false },
     );
     if (result._tag === "Success") {
@@ -271,6 +274,31 @@ export function ThreadGuestShareScreen() {
                 </Text>
               ) : null}
             </View>
+            <Pressable
+              key="auto-run"
+              onPress={() => setAutoRun((current) => !current)}
+              layout={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 }}
+            >
+              <View
+                layout={{
+                  width: 20,
+                  height: 20,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderWidth: 1,
+                }}
+                style={{
+                  borderColor: theme.border,
+                  background: theme.card,
+                  cornerRadius: 6,
+                }}
+              >
+                {autoRun ? <Icon name="checkmark" size={13} color={theme.foreground} /> : null}
+              </View>
+              <Text fontSize={14} color={theme.danger} numberOfLines={0}>
+                {m(msg("Run without approval"))}
+              </Text>
+            </Pressable>
             <Button
               key="create"
               label={

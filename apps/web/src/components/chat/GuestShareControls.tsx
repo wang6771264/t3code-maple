@@ -36,6 +36,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Input } from "../ui/input";
+import { Checkbox } from "../ui/checkbox";
 import { useAssetUrls } from "~/assets/assetUrls";
 import { type ChatFileAttachment, isImageAttachment } from "../../types";
 import { buildExpandedImagePreview, type ExpandedImagePreview } from "./ExpandedImagePreview";
@@ -93,12 +94,15 @@ function GuestShareDialog({
     },
   });
   const [state, setState] = useState<CreateState>({ status: "idle" });
+  // A guest message on an autoRun share runs as a turn as soon as it arrives, in the thread's
+  // permission mode — what the checkbox offers, and what the copy has to keep describing.
+  const [autoRun, setAutoRun] = useState(false);
 
   const create = async () => {
     setState({ status: "creating" });
     const result = await createGuestShare({
       environmentId: threadRef.environmentId,
-      input: { threadId: threadRef.threadId },
+      input: { threadId: threadRef.threadId, ...(autoRun ? { autoRun: true } : {}) },
     });
     if (result._tag === "Success") {
       setState({
@@ -210,6 +214,13 @@ function GuestShareDialog({
             </Button>
           ) : (
             <>
+              <label className="flex flex-1 items-center gap-2 text-sm text-destructive">
+                <Checkbox
+                  checked={autoRun}
+                  onCheckedChange={(checked) => setAutoRun(checked === true)}
+                />
+                <T>Run without approval</T>
+              </label>
               <Button
                 variant="outline"
                 size="sm"

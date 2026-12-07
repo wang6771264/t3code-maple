@@ -14,7 +14,7 @@ import {
 import { msg, T, useGT, useMessages } from "gt-react-native";
 import * as DateTime from "effect/DateTime";
 import { useMemo, useState } from "react";
-import { Platform, ScrollView, Share, View } from "react-native";
+import { Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
@@ -83,6 +83,9 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
   });
   const [state, setState] = useState<CreateState>({ status: "idle" });
   const [copiedAtMs, setCopiedAtMs] = useState<number | null>(null);
+  // An autoRun share runs each guest message as a turn the moment it arrives, so the owner
+  // never approves one; it still runs in the thread's permission mode.
+  const [autoRun, setAutoRun] = useState(false);
   const copyFeedbackEnded = useDeadlinePassed(
     copiedAtMs === null ? null : copiedAtMs + COPY_FEEDBACK_DURATION_MS,
   );
@@ -98,7 +101,10 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
       return;
     }
     setState({ status: "creating" });
-    const result = await createGuestShare({ environmentId, input: { threadId } });
+    const result = await createGuestShare({
+      environmentId,
+      input: { threadId, ...(autoRun ? { autoRun: true } : {}) },
+    });
     if (result._tag === "Success") {
       setState({
         status: "created",
@@ -270,6 +276,22 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
               </Text>
             ) : null}
           </View>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityLabel={gt`Run guest messages without approval`}
+            accessibilityState={{ checked: autoRun }}
+            onPress={() => setAutoRun((current) => !current)}
+            className="flex-row items-center gap-2.5 py-1 active:opacity-65"
+          >
+            <View className="size-5 items-center justify-center rounded-md border border-border bg-card">
+              {autoRun ? (
+                <SymbolView name="checkmark" size={13} tintColorClassName="accent-icon" />
+              ) : null}
+            </View>
+            <Text className="text-sm text-danger-foreground">
+              <T>Run without approval</T>
+            </Text>
+          </Pressable>
           <Button
             label={
               creating

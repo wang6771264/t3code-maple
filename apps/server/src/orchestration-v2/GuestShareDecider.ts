@@ -119,6 +119,7 @@ export function decideGuestShareCommand(input: {
       return withShare({
         id: command.shareId,
         host: command.host,
+        ...(command.autoRun === true ? { autoRun: true } : {}),
         createdAt: DateTime.formatIso(now),
         expiresAt: command.expiresAt,
         guestName: null,
@@ -164,7 +165,10 @@ export function decideGuestShareCommand(input: {
           {
             id: command.guestMessageId,
             text: command.text,
-            status: "pending",
+            // An autoRun share runs the message the moment it arrives, so it lands as sent —
+            // the reactor dispatches it from this same update. Files still hold their
+            // attachment ids, which the release below clears once the message goes out.
+            status: share.autoRun === true ? "sent" : "pending",
             submittedAt: DateTime.formatIso(now),
             ...(attachments.length === 0 ? {} : { attachments }),
           },
