@@ -1040,6 +1040,7 @@
   "51bac5d7ec223674": "Alla miljöer",
   "e5680bbaf9f83c44": "Projekt",
   "b80b9f86f2172c46": "Alla projekt",
+  "48be2e3b88eaa9d1": "Markera",
   "265b5694c307f960": "Söker i trådmeddelanden…",
   "0a92a01bc45dbf9e": [
     "Söker efter ”",
@@ -1076,6 +1077,8 @@
   "2451a27fb2dd15e8": "Inga trådar än",
   "d9f2653c30769c69": "Skapa en uppgift för att starta en ny kodsession.",
   "8b479a8cc85ec5d8": "Sök trådar",
+  "3d7bbc303ccd2dd1": "Fler åtgärder",
+  "eef86042b35e9374": "Markera trådar",
   "151bdbc3fd1566aa": "Lägg till miljö",
   "3bcac46e6636e88c": [
     [
@@ -1254,9 +1257,9 @@
   "e45dcf348dd8213e": "Den här anslutningen kan inte ändra trådar.",
   "00fd39155f15d018": "Den här miljöns server stöder inte markering som klar än. Uppdatera servern för att använda Markera som klar.",
   "1bc98082547bea7b": "Tråden arbetar. Avbryt den först och försök sedan igen.",
+  "d1d4186f433d5161": "Kunde inte återställa snoozen",
   "62665fcc9d0035d5": "Kunde inte ångra lossningen",
   "462b43405ff77a6b": "Kunde inte ångra markeringen som klar",
-  "d1d4186f433d5161": "Kunde inte återställa snoozen",
   "94a3b12ed12fc440": "Tråden kunde inte snoozas.",
   "094a9abda77d1989": "Kunde inte ångra trådåtgärden",
   "c81f48a1488d2e78": "Ta bort tråden?",
@@ -1308,6 +1311,272 @@
   "97be0bc26acbaf9b": "Kunde inte flytta tråden",
   "81e765a9d8205e0d": "Miljöns server stöder inte omordning av de här trådarna. Uppdatera servern för att ordna dem.",
   "a43197fc01c3931b": "Tråden kunde inte flyttas.",
+  "f47d10ffa0b3695e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Kunde inte markera ",
+          [
+            "count"
+          ],
+          " tråd som klar"
+        ],
+        "other": [
+          "Kunde inte markera ",
+          [
+            "count"
+          ],
+          " trådar som klara"
+        ]
+      }
+    ]
+  ],
+  "039627a71a320b43": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Kunde inte markera ",
+          [
+            "count"
+          ],
+          " tråd som ej klar"
+        ],
+        "other": [
+          "Kunde inte markera ",
+          [
+            "count"
+          ],
+          " trådar som ej klara"
+        ]
+      }
+    ]
+  ],
+  "0d201fedf15c35be": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Kunde inte snooza ",
+          [
+            "count"
+          ],
+          " tråd"
+        ],
+        "other": [
+          "Kunde inte snooza ",
+          [
+            "count"
+          ],
+          " trådar"
+        ]
+      }
+    ]
+  ],
+  "767a48d6d8f93ee5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Kunde inte väcka ",
+          [
+            "count"
+          ],
+          " tråd"
+        ],
+        "other": [
+          "Kunde inte väcka ",
+          [
+            "count"
+          ],
+          " trådar"
+        ]
+      }
+    ]
+  ],
+  "589c51f650ba0b4d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Kunde inte fästa ",
+          [
+            "count"
+          ],
+          " tråd"
+        ],
+        "other": [
+          "Kunde inte fästa ",
+          [
+            "count"
+          ],
+          " trådar"
+        ]
+      }
+    ]
+  ],
+  "0ed2ab439be022b6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Kunde inte lossa ",
+          [
+            "count"
+          ],
+          " tråd"
+        ],
+        "other": [
+          "Kunde inte lossa ",
+          [
+            "count"
+          ],
+          " trådar"
+        ]
+      }
+    ]
+  ],
+  "a7d31a790bc73175": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Kunde inte generera om ",
+          [
+            "count"
+          ],
+          " titel"
+        ],
+        "other": [
+          "Kunde inte generera om ",
+          [
+            "count"
+          ],
+          " titlar"
+        ]
+      }
+    ]
+  ],
+  "892bb98d33e1ccf2": "Tråden kunde inte markeras som oläst.",
+  "4c0c891c91aca1dd": "Kunde inte markera tråden som oläst",
+  "a34a4a636f193311": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Kunde inte markera ",
+          [
+            "count"
+          ],
+          " tråd som oläst"
+        ],
+        "other": [
+          "Kunde inte markera ",
+          [
+            "count"
+          ],
+          " trådar som olästa"
+        ]
+      }
+    ]
+  ],
+  "34967004640915a5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Kunde inte arkivera ",
+          [
+            "count"
+          ],
+          " tråd"
+        ],
+        "other": [
+          "Kunde inte arkivera ",
+          [
+            "count"
+          ],
+          " trådar"
+        ]
+      }
+    ]
+  ],
+  "67b15904fced4288": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Ta bort ",
+          [
+            "count"
+          ],
+          " tråd?"
+        ],
+        "other": [
+          "Ta bort ",
+          [
+            "count"
+          ],
+          " trådar?"
+        ]
+      }
+    ]
+  ],
+  "46d17a7af9b7dd41": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Denna ",
+          [
+            "count"
+          ],
+          " tråd tas bort permanent, inklusive terminalhistoriken."
+        ],
+        "other": [
+          "Dessa ",
+          [
+            "count"
+          ],
+          " trådar tas bort permanent, inklusive terminalhistoriken."
+        ]
+      }
+    ]
+  ],
+  "5fb8231d1d42c797": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Kunde inte ta bort ",
+          [
+            "count"
+          ],
+          " tråd"
+        ],
+        "other": [
+          "Kunde inte ta bort ",
+          [
+            "count"
+          ],
+          " trådar"
+        ]
+      }
+    ]
+  ],
   "d5b0e09ba936e07b": "Arbetar",
   "9d9449dceadb1b2c": [
     [
@@ -1357,6 +1626,18 @@
     ],
     " ska snoozas"
   ],
+  "e881e0167d419c25": [
+    [
+      "title"
+    ],
+    " (markerad)"
+  ],
+  "d94129ffe0e9924e": [
+    [
+      "title"
+    ],
+    " (inte markerad)"
+  ],
   "d49a2e7210b8429e": "Arkivera",
   "b824dc7196e552ef": [
     "Arkivera ",
@@ -1403,6 +1684,100 @@
   "9d28d58651b90271": "Markera som oläst",
   "be9c6f9e4e9bd781": "Gör om till projekt",
   "b4ed06cfd051c3f4": "Väck tråd",
+  "4155b76a259950e4": [
+    "Markera som klar (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "6b3182e820b112bf": [
+    "Markera som ej klar (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "9880288bddc83b5a": [
+    "Arkivera (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "09c559484f1464e3": [
+    "Snooza (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "28fac855eaafbc19": [
+    "Väck (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "cf2eb95127c7b368": [
+    "Fäst (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "b94750dcbef2bb4d": [
+    "Lossa (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "d5c00487eb087c4c": [
+    "Generera om titlar (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "d16419640330f989": "Generera om titlar",
+  "0dd9c50df357f591": [
+    "Markera som oläst (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "fc5b2a4b55f5fcc0": [
+    "Ta bort (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "8738fbeb3a1cf5db": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " markerad"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " markerade"
+        ]
+      }
+    ]
+  ],
+  "6f083128b9828423": "Avmarkera alla",
+  "9dd213c5175c8eca": "Markera allt",
+  "80573729671bc914": "Avbryt markering",
   "2c48d0c6ee3cc9ec": "nu",
   "be0b1613de92e6ea": [
     [
@@ -1431,6 +1806,72 @@
   "b4ccae094c938f64": "Klar tråd",
   "a8fc51f0b2663813": "Snoozad tråd",
   "01d4c303ea0528cd": "Lossad tråd",
+  "2e7823c3a1ea0564": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Markerade ",
+          [
+            "count"
+          ],
+          " tråd som klar"
+        ],
+        "other": [
+          "Markerade ",
+          [
+            "count"
+          ],
+          " trådar som klara"
+        ]
+      }
+    ]
+  ],
+  "665b0fefb5dad10b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Snoozade ",
+          [
+            "count"
+          ],
+          " tråd"
+        ],
+        "other": [
+          "Snoozade ",
+          [
+            "count"
+          ],
+          " trådar"
+        ]
+      }
+    ]
+  ],
+  "30592e2c1fb19357": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Lossade ",
+          [
+            "count"
+          ],
+          " tråd"
+        ],
+        "other": [
+          "Lossade ",
+          [
+            "count"
+          ],
+          " trådar"
+        ]
+      }
+    ]
+  ],
   "c9d86f68f5e2e61f": "Ångra",
   "fc6d5dcb13f10325": "Den här enheten får inte ändra versionshantering i den här miljön.",
   "e3637d4c1e914b96": "Anslut igen för att göra ändringar.",
@@ -1682,7 +2123,6 @@
   "93d59b8f1587be26": "Det här projektet spårar inga repon",
   "327bba2f0381e93b": "Välj vilka repon den här tråden arbetar i.",
   "d8a076d180a42eeb": "Varje repo får en egen worktree på trådens gren.",
-  "9dd213c5175c8eca": "Markera allt",
   "7a06c344a44a1337": "Avmarkera allt",
   "92be104537cb5f65": "Startar tråden…",
   "7787148f1b8bc2dd": "Vänta tills kloningen av projektet är klar.",
@@ -4138,6 +4578,9 @@
   "4f45df35356752d3": "Ditt meddelande når agenten direkt och ändrar det den arbetar med.",
   "c6b68b5251170cac": "Medan agenten körs",
   "d0d51de28c6c1199": "Långtryck på skicka, som använder det andra alternativet en gång, är inte tillgängligt än.",
+  "5963543c7c6a2c47": "Haptik",
+  "b5db608b982cf547": "Haptik vid strömning",
+  "83b0225b2d79b155": "Vibrera medan svar strömmas in.",
   "b752d257b98e76e8": "Git-repo",
   "bf3283f05a785a2d": "Mapp",
   "e9e59cea46148bff": "Saknas",
@@ -4930,6 +5373,10 @@
   "b20b211e83d282ce": "köa",
   "70e10e8240b25752": "styr om",
   "29af836a9813fd87": "medan agenten körs",
+  "d10ff70f121a7296": "haptik",
+  "b81bb062c27f461b": "haptik vid strömning",
+  "a1c25237e923958d": "vibration",
+  "0a118e17be80ac33": "vibrera",
   "fabf341453338782": "Tangentbord",
   "962bf4b27886035b": "returtangent",
   "2820e65c890f459c": "skicka meddelande",
@@ -7148,7 +7595,6 @@
       "deletions"
     ]
   ],
-  "6f083128b9828423": "Avmarkera alla",
   "cfcc3d020c77e1bb": "Markera alla",
   "04312581589c000a": "Inga ändrade filer att committa.",
   "17ba2250d62892e7": "Committa på en ny gren",
@@ -19104,7 +19550,6 @@
     " s"
   ],
   "1e9683e8ced34c3f": "Navigera uppåt",
-  "3d7bbc303ccd2dd1": "Fler åtgärder",
   "7396d44bd1e6a2d7": "Rensa sökning",
   "bb48cde32e9806cb": "Stäng granskaren",
   "5f8a3e7eb86b1879": "Stäng sökning",
@@ -21446,6 +21891,8 @@
   ],
   "90de47fa94f44b62": "Tryck på första och sista raden för att markera ett intervall.",
   "59d1d5892fa0fffc": "Markera färre rader för att hålla dig inom kontextgränsen.",
+  "36e611becc48c0fc": "Inga projektskript",
+  "e4cc0c9d2dab4b7a": "Projektet har inga sparade skript än",
   "35deec95da214069": "Öppnar terminalen…",
   "31a015355ca74dc7": "Tråden är inte tillgänglig",
   "06f2a471c549be90": "Den här terminalvägen kräver en aktiv tråd och arbetsyta.",
@@ -21544,6 +21991,7 @@
   ],
   "ae8b77333f48483d": "Öppnar köade meddelanden för att skicka nu, redigera eller ta bort",
   "17b875b68b15c9d7": "Rulla till slutet",
+  "8a4854e7c82b6069": "Visar målbeskrivning och användning",
   "0670e7f30dbecd48": "Väntar på godkännande av enheten",
   "54749e4dbf685fcb": "Återansluter…",
   "20973d6691a119af": "Försöker ansluta igen…",
@@ -22232,6 +22680,8 @@
   "612d4933262f05d8": "Öppnar tråden. Svep åt vänster för att markera som klar.",
   "b24786c2d168ef2b": "Öppnar tråden. Svep åt vänster för att markera som klar eller snooza.",
   "898d04352debc06e": "Öppnar tråden",
+  "aee6ee218f9a6d73": "Avmarkerar denna tråd.",
+  "7e2ae05570ad9a39": "Markerar denna tråd.",
   "a94f4f487f873c7c": "Utkast",
   "79e1c2414afe8ab5": "Skickas vid återanslutning",
   "b0ee53f27b5d15c8": [
@@ -22529,8 +22979,8 @@
   "ded43a280aed9f20": "Öppna tråd",
   "5097fdc4275cdf52": "Automatisering",
   "7635dd64bbbe10ec": "Öppna automatisering",
-  "36e611becc48c0fc": "Inga projektskript",
-  "e4cc0c9d2dab4b7a": "Projektet har inga sparade skript än",
+  "2a2fa55f8a6965af": "Målbeskrivning",
+  "a49ef781dc54ea85": "Kopiera mål",
   "ff14af278ec777a8": [
     "Avvisa meddelande från ",
     [

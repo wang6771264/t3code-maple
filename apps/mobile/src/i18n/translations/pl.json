@@ -1223,6 +1223,7 @@
   "51bac5d7ec223674": "Wszystkie środowiska",
   "e5680bbaf9f83c44": "Projekt",
   "b80b9f86f2172c46": "Wszystkie projekty",
+  "48be2e3b88eaa9d1": "Zaznacz",
   "265b5694c307f960": "Przeszukiwanie wiadomości wątków…",
   "0a92a01bc45dbf9e": [
     "Szukanie „",
@@ -1259,6 +1260,8 @@
   "2451a27fb2dd15e8": "Nie ma jeszcze wątków",
   "d9f2653c30769c69": "Utwórz zadanie, aby rozpocząć nową sesję kodowania.",
   "8b479a8cc85ec5d8": "Szukaj wątków",
+  "3d7bbc303ccd2dd1": "Więcej akcji",
+  "eef86042b35e9374": "Zaznacz wątki",
   "151bdbc3fd1566aa": "Dodaj środowisko",
   "3bcac46e6636e88c": [
     [
@@ -1559,9 +1562,9 @@
   "e45dcf348dd8213e": "To połączenie nie może zmieniać wątków.",
   "00fd39155f15d018": "Serwer tego środowiska nie obsługuje jeszcze dokańczania. Zaktualizuj serwer, aby używać funkcji Dokończ.",
   "1bc98082547bea7b": "Ten wątek pracuje. Najpierw go przerwij, a potem spróbuj ponownie.",
+  "d1d4186f433d5161": "Nie udało się przywrócić uśpienia",
   "62665fcc9d0035d5": "Nie udało się cofnąć odpięcia",
   "462b43405ff77a6b": "Nie udało się cofnąć dokończenia",
-  "d1d4186f433d5161": "Nie udało się przywrócić uśpienia",
   "94a3b12ed12fc440": "Nie udało się uśpić wątku.",
   "094a9abda77d1989": "Nie udało się cofnąć akcji wątku",
   "c81f48a1488d2e78": "Usunąć wątek?",
@@ -1613,6 +1616,440 @@
   "97be0bc26acbaf9b": "Nie udało się przenieść wątku",
   "81e765a9d8205e0d": "Serwer tego środowiska nie obsługuje jeszcze zmieniania kolejności tych wątków. Zaktualizuj serwer, aby je ułożyć.",
   "a43197fc01c3931b": "Nie udało się przenieść wątku.",
+  "f47d10ffa0b3695e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Nie udało się dokończyć ",
+          [
+            "count"
+          ],
+          " wątku"
+        ],
+        "few": [
+          "Nie udało się dokończyć ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "many": [
+          "Nie udało się dokończyć ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "other": [
+          "Nie udało się dokończyć ",
+          [
+            "count"
+          ],
+          " wątków"
+        ]
+      }
+    ]
+  ],
+  "039627a71a320b43": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Nie udało się cofnąć dokończenia ",
+          [
+            "count"
+          ],
+          " wątku"
+        ],
+        "few": [
+          "Nie udało się cofnąć dokończenia ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "many": [
+          "Nie udało się cofnąć dokończenia ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "other": [
+          "Nie udało się cofnąć dokończenia ",
+          [
+            "count"
+          ],
+          " wątków"
+        ]
+      }
+    ]
+  ],
+  "0d201fedf15c35be": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Nie udało się uśpić ",
+          [
+            "count"
+          ],
+          " wątku"
+        ],
+        "few": [
+          "Nie udało się uśpić ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "many": [
+          "Nie udało się uśpić ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "other": [
+          "Nie udało się uśpić ",
+          [
+            "count"
+          ],
+          " wątków"
+        ]
+      }
+    ]
+  ],
+  "767a48d6d8f93ee5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Nie udało się obudzić ",
+          [
+            "count"
+          ],
+          " wątku"
+        ],
+        "few": [
+          "Nie udało się obudzić ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "many": [
+          "Nie udało się obudzić ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "other": [
+          "Nie udało się obudzić ",
+          [
+            "count"
+          ],
+          " wątków"
+        ]
+      }
+    ]
+  ],
+  "589c51f650ba0b4d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Nie udało się przypiąć ",
+          [
+            "count"
+          ],
+          " wątku"
+        ],
+        "few": [
+          "Nie udało się przypiąć ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "many": [
+          "Nie udało się przypiąć ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "other": [
+          "Nie udało się przypiąć ",
+          [
+            "count"
+          ],
+          " wątków"
+        ]
+      }
+    ]
+  ],
+  "0ed2ab439be022b6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Nie udało się odpiąć ",
+          [
+            "count"
+          ],
+          " wątku"
+        ],
+        "few": [
+          "Nie udało się odpiąć ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "many": [
+          "Nie udało się odpiąć ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "other": [
+          "Nie udało się odpiąć ",
+          [
+            "count"
+          ],
+          " wątków"
+        ]
+      }
+    ]
+  ],
+  "a7d31a790bc73175": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Nie udało się wygenerować ponownie ",
+          [
+            "count"
+          ],
+          " tytułu"
+        ],
+        "few": [
+          "Nie udało się wygenerować ponownie ",
+          [
+            "count"
+          ],
+          " tytułów"
+        ],
+        "many": [
+          "Nie udało się wygenerować ponownie ",
+          [
+            "count"
+          ],
+          " tytułów"
+        ],
+        "other": [
+          "Nie udało się wygenerować ponownie ",
+          [
+            "count"
+          ],
+          " tytułów"
+        ]
+      }
+    ]
+  ],
+  "892bb98d33e1ccf2": "Nie udało się oznaczyć wątku jako nieprzeczytanego.",
+  "4c0c891c91aca1dd": "Nie udało się oznaczyć wątku jako nieprzeczytanego",
+  "a34a4a636f193311": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Nie udało się oznaczyć ",
+          [
+            "count"
+          ],
+          " wątku jako nieprzeczytanego"
+        ],
+        "few": [
+          "Nie udało się oznaczyć ",
+          [
+            "count"
+          ],
+          " wątków jako nieprzeczytanych"
+        ],
+        "many": [
+          "Nie udało się oznaczyć ",
+          [
+            "count"
+          ],
+          " wątków jako nieprzeczytanych"
+        ],
+        "other": [
+          "Nie udało się oznaczyć ",
+          [
+            "count"
+          ],
+          " wątków jako nieprzeczytanych"
+        ]
+      }
+    ]
+  ],
+  "34967004640915a5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Nie udało się zarchiwizować ",
+          [
+            "count"
+          ],
+          " wątku"
+        ],
+        "few": [
+          "Nie udało się zarchiwizować ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "many": [
+          "Nie udało się zarchiwizować ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "other": [
+          "Nie udało się zarchiwizować ",
+          [
+            "count"
+          ],
+          " wątków"
+        ]
+      }
+    ]
+  ],
+  "67b15904fced4288": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Usunąć ",
+          [
+            "count"
+          ],
+          " wątek?"
+        ],
+        "few": [
+          "Usunąć ",
+          [
+            "count"
+          ],
+          " wątki?"
+        ],
+        "many": [
+          "Usunąć ",
+          [
+            "count"
+          ],
+          " wątków?"
+        ],
+        "other": [
+          "Usunąć ",
+          [
+            "count"
+          ],
+          " wątków?"
+        ]
+      }
+    ]
+  ],
+  "46d17a7af9b7dd41": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Ten ",
+          [
+            "count"
+          ],
+          " wątek zostanie trwale usunięty wraz z historią terminala."
+        ],
+        "few": [
+          "Te ",
+          [
+            "count"
+          ],
+          " wątki zostaną trwale usunięte wraz z historią terminala."
+        ],
+        "many": [
+          "Tych ",
+          [
+            "count"
+          ],
+          " wątków zostanie trwale usuniętych wraz z historią terminala."
+        ],
+        "other": [
+          "Tych ",
+          [
+            "count"
+          ],
+          " wątków zostanie trwale usuniętych wraz z historią terminala."
+        ]
+      }
+    ]
+  ],
+  "5fb8231d1d42c797": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Nie udało się usunąć ",
+          [
+            "count"
+          ],
+          " wątku"
+        ],
+        "few": [
+          "Nie udało się usunąć ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "many": [
+          "Nie udało się usunąć ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "other": [
+          "Nie udało się usunąć ",
+          [
+            "count"
+          ],
+          " wątków"
+        ]
+      }
+    ]
+  ],
   "d5b0e09ba936e07b": "Działające",
   "9d9449dceadb1b2c": [
     [
@@ -1675,6 +2112,18 @@
       "title"
     ]
   ],
+  "e881e0167d419c25": [
+    [
+      "title"
+    ],
+    " (zaznaczony)"
+  ],
+  "d94129ffe0e9924e": [
+    [
+      "title"
+    ],
+    " (niezaznaczony)"
+  ],
   "d49a2e7210b8429e": "Zarchiwizuj",
   "b824dc7196e552ef": [
     "Zarchiwizuj ",
@@ -1719,6 +2168,112 @@
   "9d28d58651b90271": "Oznacz jako nieprzeczytane",
   "be9c6f9e4e9bd781": "Zamień w projekt",
   "b4ed06cfd051c3f4": "Obudź wątek",
+  "4155b76a259950e4": [
+    "Dokończ (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "6b3182e820b112bf": [
+    "Cofnij dokończenie (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "9880288bddc83b5a": [
+    "Zarchiwizuj (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "09c559484f1464e3": [
+    "Uśpij (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "28fac855eaafbc19": [
+    "Obudź (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "cf2eb95127c7b368": [
+    "Przypnij (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "b94750dcbef2bb4d": [
+    "Odepnij (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "d5c00487eb087c4c": [
+    "Wygeneruj tytuły ponownie (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "d16419640330f989": "Wygeneruj tytuły ponownie",
+  "0dd9c50df357f591": [
+    "Oznacz jako nieprzeczytane (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "fc5b2a4b55f5fcc0": [
+    "Usuń (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "8738fbeb3a1cf5db": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Zaznaczono ",
+          [
+            "count"
+          ]
+        ],
+        "few": [
+          "Zaznaczono ",
+          [
+            "count"
+          ]
+        ],
+        "many": [
+          "Zaznaczono ",
+          [
+            "count"
+          ]
+        ],
+        "other": [
+          "Zaznaczono ",
+          [
+            "count"
+          ]
+        ]
+      }
+    ]
+  ],
+  "6f083128b9828423": "Odznacz wszystko",
+  "9dd213c5175c8eca": "Wybierz wszystkie",
+  "80573729671bc914": "Anuluj zaznaczenie",
   "2c48d0c6ee3cc9ec": "teraz",
   "be0b1613de92e6ea": [
     [
@@ -1747,6 +2302,114 @@
   "b4ccae094c938f64": "Wątek dokończony",
   "a8fc51f0b2663813": "Wątek uśpiony",
   "01d4c303ea0528cd": "Wątek odpięty",
+  "2e7823c3a1ea0564": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Dokończono ",
+          [
+            "count"
+          ],
+          " wątek"
+        ],
+        "few": [
+          "Dokończono ",
+          [
+            "count"
+          ],
+          " wątki"
+        ],
+        "many": [
+          "Dokończono ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "other": [
+          "Dokończono ",
+          [
+            "count"
+          ],
+          " wątków"
+        ]
+      }
+    ]
+  ],
+  "665b0fefb5dad10b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Uśpiono ",
+          [
+            "count"
+          ],
+          " wątek"
+        ],
+        "few": [
+          "Uśpiono ",
+          [
+            "count"
+          ],
+          " wątki"
+        ],
+        "many": [
+          "Uśpiono ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "other": [
+          "Uśpiono ",
+          [
+            "count"
+          ],
+          " wątków"
+        ]
+      }
+    ]
+  ],
+  "30592e2c1fb19357": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Odpięto ",
+          [
+            "count"
+          ],
+          " wątek"
+        ],
+        "few": [
+          "Odpięto ",
+          [
+            "count"
+          ],
+          " wątki"
+        ],
+        "many": [
+          "Odpięto ",
+          [
+            "count"
+          ],
+          " wątków"
+        ],
+        "other": [
+          "Odpięto ",
+          [
+            "count"
+          ],
+          " wątków"
+        ]
+      }
+    ]
+  ],
   "c9d86f68f5e2e61f": "Cofnij",
   "fc6d5dcb13f10325": "To urządzenie nie może zmieniać kontroli wersji na tym środowisku.",
   "e3637d4c1e914b96": "Połącz ponownie, aby wprowadzić zmiany.",
@@ -2024,7 +2687,6 @@
   "93d59b8f1587be26": "Ten projekt nie śledzi żadnych repozytoriów",
   "327bba2f0381e93b": "Wybierz repozytoria, na których pracuje ten wątek.",
   "d8a076d180a42eeb": "Każde otrzyma własny worktree na gałęzi wątku.",
-  "9dd213c5175c8eca": "Wybierz wszystkie",
   "7a06c344a44a1337": "Nie wybieraj żadnej",
   "92be104537cb5f65": "Uruchamianie wątku…",
   "7787148f1b8bc2dd": "Poczekaj na zakończenie klonowania projektu.",
@@ -4687,6 +5349,9 @@
   "4f45df35356752d3": "Twoja wiadomość dociera do agenta od razu, zmieniając to, nad czym pracuje.",
   "c6b68b5251170cac": "Gdy agent działa",
   "d0d51de28c6c1199": "Long-press on send, which uses the other option once, is not available yet.",
+  "5963543c7c6a2c47": "Haptyka",
+  "b5db608b982cf547": "Haptyka podczas strumieniowania",
+  "83b0225b2d79b155": "Wibruj podczas strumieniowania odpowiedzi.",
   "b752d257b98e76e8": "Repozytorium Git",
   "bf3283f05a785a2d": "Folder",
   "e9e59cea46148bff": "Brak",
@@ -5579,6 +6244,10 @@
   "b20b211e83d282ce": "kolejka",
   "70e10e8240b25752": "steruj",
   "29af836a9813fd87": "gdy agent działa",
+  "d10ff70f121a7296": "haptyka",
+  "b81bb062c27f461b": "haptyka podczas strumieniowania",
+  "a1c25237e923958d": "wibracje",
+  "0a118e17be80ac33": "wibrować",
   "fabf341453338782": "Klawiatura",
   "962bf4b27886035b": "klawisz enter",
   "2820e65c890f459c": "wyślij wiadomość",
@@ -7855,7 +8524,6 @@
       "deletions"
     ]
   ],
-  "6f083128b9828423": "Odznacz wszystko",
   "cfcc3d020c77e1bb": "Zaznacz wszystko",
   "04312581589c000a": "Brak zmienionych plików do commitowania.",
   "17ba2250d62892e7": "Commit na nowej gałęzi",
@@ -23796,7 +24464,6 @@
     "s"
   ],
   "1e9683e8ced34c3f": "Przejdź w górę",
-  "3d7bbc303ccd2dd1": "Więcej akcji",
   "7396d44bd1e6a2d7": "Wyczyść wyszukiwanie",
   "bb48cde32e9806cb": "Zamknij inspektor",
   "5f8a3e7eb86b1879": "Zamknij wyszukiwanie",
@@ -26418,6 +27085,8 @@
   ],
   "90de47fa94f44b62": "Dotknij pierwszego i ostatniego wiersza, aby wybrać zakres.",
   "59d1d5892fa0fffc": "Wybierz mniej wierszy, aby zmieścić się w limicie kontekstu.",
+  "36e611becc48c0fc": "Brak skryptów projektu",
+  "e4cc0c9d2dab4b7a": "Ten projekt nie ma jeszcze zapisanych skryptów",
   "35deec95da214069": "Otwieranie terminala…",
   "31a015355ca74dc7": "Wątek niedostępny",
   "06f2a471c549be90": "Ta trasa terminala wymaga aktywnego wątku i obszaru roboczego.",
@@ -26509,6 +27178,7 @@
   ],
   "ae8b77333f48483d": "Otwiera wiadomości w kolejce do wysłania teraz, edycji lub usunięcia",
   "17b875b68b15c9d7": "Przewiń na koniec",
+  "8a4854e7c82b6069": "Pokazuje cel i zużycie",
   "0670e7f30dbecd48": "Oczekiwanie na zatwierdzenie urządzenia",
   "54749e4dbf685fcb": "Łączenie ponownie…",
   "20973d6691a119af": "Ponawianie połączenia…",
@@ -27269,6 +27939,8 @@
   "612d4933262f05d8": "Otwiera wątek. Przesuń w lewo, aby dokończyć.",
   "b24786c2d168ef2b": "Otwiera wątek. Przesuń w lewo, aby dokończyć lub uśpić.",
   "898d04352debc06e": "Otwiera wątek",
+  "aee6ee218f9a6d73": "Odznacza ten wątek.",
+  "7e2ae05570ad9a39": "Zaznacza ten wątek.",
   "a94f4f487f873c7c": "Szkic",
   "79e1c2414afe8ab5": "Wyśle po ponownym połączeniu",
   "b0ee53f27b5d15c8": [
@@ -27607,8 +28279,8 @@
   "ded43a280aed9f20": "Otwórz wątek",
   "5097fdc4275cdf52": "Automatyzacja",
   "7635dd64bbbe10ec": "Otwórz automatyzację",
-  "36e611becc48c0fc": "Brak skryptów projektu",
-  "e4cc0c9d2dab4b7a": "Ten projekt nie ma jeszcze zapisanych skryptów",
+  "2a2fa55f8a6965af": "Cel",
+  "a49ef781dc54ea85": "Kopiuj cel",
   "ff14af278ec777a8": [
     "Odrzuć wiadomość od ",
     [

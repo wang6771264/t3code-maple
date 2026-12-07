@@ -23140,7 +23140,7 @@
       "error"
     ]
   ],
-  "86035892a3da1db2": [
+  "9af3044441db5f02": [
     [
       "count",
       "plural",
@@ -31861,6 +31861,29 @@
   "422484200eafc3e7": "Zu alt",
   "f7dd19c838cedc00": "Zeitfenster geöffnet",
   "501f7cad16bb6365": "Ausgeführt",
+  "ee29435a561b86a5": "Nicht geplant",
+  "91c0fe1419e4a850": "in weniger als einer Minute",
+  "7137f6f0bd5b92f5": [
+    "in ",
+    [
+      "minutes"
+    ],
+    " Min."
+  ],
+  "6a7f69bef2f46ade": [
+    "in ",
+    [
+      "hours"
+    ],
+    " Std."
+  ],
+  "1f2255cd761b5a11": [
+    "in ",
+    [
+      "days"
+    ],
+    " T."
+  ],
   "b7ea7dfbb8ca647c": "So",
   "eaa3e59bdbab5a0c": "Mo",
   "e18b319fd0e2ab91": "Di",
@@ -31895,29 +31918,6 @@
     [
       "environments"
     ]
-  ],
-  "ee29435a561b86a5": "Nicht geplant",
-  "91c0fe1419e4a850": "in weniger als einer Minute",
-  "7137f6f0bd5b92f5": [
-    "in ",
-    [
-      "minutes"
-    ],
-    " Min."
-  ],
-  "6a7f69bef2f46ade": [
-    "in ",
-    [
-      "hours"
-    ],
-    " Std."
-  ],
-  "1f2255cd761b5a11": [
-    "in ",
-    [
-      "days"
-    ],
-    " T."
   ],
   "c234d189cb320d47": "Nie ausgeführt",
   "fc52382a95ac165d": "Läuft",

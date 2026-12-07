@@ -1042,6 +1042,7 @@
   "51bac5d7ec223674": "Todos los entornos",
   "e5680bbaf9f83c44": "Proyecto",
   "b80b9f86f2172c46": "Todos los proyectos",
+  "48be2e3b88eaa9d1": "Seleccionar",
   "265b5694c307f960": "Buscando en los mensajes de los hilos…",
   "0a92a01bc45dbf9e": [
     "Buscando \"",
@@ -1078,6 +1079,8 @@
   "2451a27fb2dd15e8": "Aún no hay hilos",
   "d9f2653c30769c69": "Crea una tarea para iniciar una nueva sesión de código.",
   "8b479a8cc85ec5d8": "Buscar hilos",
+  "3d7bbc303ccd2dd1": "Más acciones",
+  "eef86042b35e9374": "Seleccionar hilos",
   "151bdbc3fd1566aa": "Añadir entorno",
   "3bcac46e6636e88c": [
     [
@@ -1257,9 +1260,9 @@
   "e45dcf348dd8213e": "Esta conexión no puede cambiar hilos.",
   "00fd39155f15d018": "El servidor de este entorno aún no permite resolver hilos. Actualiza el servidor para usar Resolver.",
   "1bc98082547bea7b": "Este hilo está trabajando. Interrúmpelo primero y vuelve a intentarlo.",
+  "d1d4186f433d5161": "No se pudo restaurar el pospuesto",
   "62665fcc9d0035d5": "No se pudo deshacer el desfijado",
   "462b43405ff77a6b": "No se pudo deshacer la resolución",
-  "d1d4186f433d5161": "No se pudo restaurar el pospuesto",
   "94a3b12ed12fc440": "No se pudo posponer el hilo.",
   "094a9abda77d1989": "No se pudo deshacer la acción del hilo",
   "c81f48a1488d2e78": "¿Eliminar el hilo?",
@@ -1311,6 +1314,272 @@
   "97be0bc26acbaf9b": "No se pudo mover el hilo",
   "81e765a9d8205e0d": "El servidor de este entorno no admite reordenar estos hilos. Actualiza el servidor para organizarlos.",
   "a43197fc01c3931b": "No se pudo mover el hilo.",
+  "f47d10ffa0b3695e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "No se pudo resolver ",
+          [
+            "count"
+          ],
+          " hilo"
+        ],
+        "other": [
+          "No se pudieron resolver ",
+          [
+            "count"
+          ],
+          " hilos"
+        ]
+      }
+    ]
+  ],
+  "039627a71a320b43": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "No se pudo quitar ",
+          [
+            "count"
+          ],
+          " hilo de resueltos"
+        ],
+        "other": [
+          "No se pudieron quitar ",
+          [
+            "count"
+          ],
+          " hilos de resueltos"
+        ]
+      }
+    ]
+  ],
+  "0d201fedf15c35be": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "No se pudo posponer ",
+          [
+            "count"
+          ],
+          " hilo"
+        ],
+        "other": [
+          "No se pudieron posponer ",
+          [
+            "count"
+          ],
+          " hilos"
+        ]
+      }
+    ]
+  ],
+  "767a48d6d8f93ee5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "No se pudo reactivar ",
+          [
+            "count"
+          ],
+          " hilo"
+        ],
+        "other": [
+          "No se pudieron reactivar ",
+          [
+            "count"
+          ],
+          " hilos"
+        ]
+      }
+    ]
+  ],
+  "589c51f650ba0b4d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "No se pudo fijar ",
+          [
+            "count"
+          ],
+          " hilo"
+        ],
+        "other": [
+          "No se pudieron fijar ",
+          [
+            "count"
+          ],
+          " hilos"
+        ]
+      }
+    ]
+  ],
+  "0ed2ab439be022b6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "No se pudo desfijar ",
+          [
+            "count"
+          ],
+          " hilo"
+        ],
+        "other": [
+          "No se pudieron desfijar ",
+          [
+            "count"
+          ],
+          " hilos"
+        ]
+      }
+    ]
+  ],
+  "a7d31a790bc73175": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "No se pudo regenerar ",
+          [
+            "count"
+          ],
+          " título"
+        ],
+        "other": [
+          "No se pudieron regenerar ",
+          [
+            "count"
+          ],
+          " títulos"
+        ]
+      }
+    ]
+  ],
+  "892bb98d33e1ccf2": "No se pudo marcar el hilo como no leído.",
+  "4c0c891c91aca1dd": "No se pudo marcar el hilo como no leído",
+  "a34a4a636f193311": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "No se pudo marcar ",
+          [
+            "count"
+          ],
+          " hilo como no leído"
+        ],
+        "other": [
+          "No se pudieron marcar ",
+          [
+            "count"
+          ],
+          " hilos como no leídos"
+        ]
+      }
+    ]
+  ],
+  "34967004640915a5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "No se pudo archivar ",
+          [
+            "count"
+          ],
+          " hilo"
+        ],
+        "other": [
+          "No se pudieron archivar ",
+          [
+            "count"
+          ],
+          " hilos"
+        ]
+      }
+    ]
+  ],
+  "67b15904fced4288": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "¿Eliminar ",
+          [
+            "count"
+          ],
+          " hilo?"
+        ],
+        "other": [
+          "¿Eliminar ",
+          [
+            "count"
+          ],
+          " hilos?"
+        ]
+      }
+    ]
+  ],
+  "46d17a7af9b7dd41": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Este ",
+          [
+            "count"
+          ],
+          " hilo se eliminará permanentemente, incluido su historial de terminal."
+        ],
+        "other": [
+          "Estos ",
+          [
+            "count"
+          ],
+          " hilos se eliminarán permanentemente, incluido su historial de terminal."
+        ]
+      }
+    ]
+  ],
+  "5fb8231d1d42c797": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "No se pudo eliminar ",
+          [
+            "count"
+          ],
+          " hilo"
+        ],
+        "other": [
+          "No se pudieron eliminar ",
+          [
+            "count"
+          ],
+          " hilos"
+        ]
+      }
+    ]
+  ],
   "d5b0e09ba936e07b": "En curso",
   "9d9449dceadb1b2c": [
     [
@@ -1359,6 +1628,18 @@
       "title"
     ]
   ],
+  "e881e0167d419c25": [
+    [
+      "title"
+    ],
+    " (seleccionado)"
+  ],
+  "d94129ffe0e9924e": [
+    [
+      "title"
+    ],
+    " (no seleccionado)"
+  ],
   "d49a2e7210b8429e": "Archivar",
   "b824dc7196e552ef": [
     "Archivar ",
@@ -1404,6 +1685,100 @@
   "9d28d58651b90271": "Marcar como no leído",
   "be9c6f9e4e9bd781": "Convertir en proyecto",
   "b4ed06cfd051c3f4": "Reactivar hilo",
+  "4155b76a259950e4": [
+    "Resolver (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "6b3182e820b112bf": [
+    "Quitar de resueltos (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "9880288bddc83b5a": [
+    "Archivar (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "09c559484f1464e3": [
+    "Posponer (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "28fac855eaafbc19": [
+    "Reactivar (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "cf2eb95127c7b368": [
+    "Fijar (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "b94750dcbef2bb4d": [
+    "Desfijar (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "d5c00487eb087c4c": [
+    "Regenerar títulos (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "d16419640330f989": "Regenerar títulos",
+  "0dd9c50df357f591": [
+    "Marcar como no leído (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "fc5b2a4b55f5fcc0": [
+    "Eliminar (",
+    [
+      "count"
+    ],
+    ")"
+  ],
+  "8738fbeb3a1cf5db": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " seleccionado"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " seleccionados"
+        ]
+      }
+    ]
+  ],
+  "6f083128b9828423": "Deseleccionar todo",
+  "9dd213c5175c8eca": "Seleccionar todo",
+  "80573729671bc914": "Cancelar selección",
   "2c48d0c6ee3cc9ec": "ahora",
   "be0b1613de92e6ea": [
     [
@@ -1432,6 +1807,66 @@
   "b4ccae094c938f64": "Hilo resuelto",
   "a8fc51f0b2663813": "Hilo pospuesto",
   "01d4c303ea0528cd": "Hilo desfijado",
+  "2e7823c3a1ea0564": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " hilo resuelto"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " hilos resueltos"
+        ]
+      }
+    ]
+  ],
+  "665b0fefb5dad10b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " hilo pospuesto"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " hilos pospuestos"
+        ]
+      }
+    ]
+  ],
+  "30592e2c1fb19357": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " hilo desfijado"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " hilos desfijados"
+        ]
+      }
+    ]
+  ],
   "c9d86f68f5e2e61f": "Deshacer",
   "fc6d5dcb13f10325": "Este dispositivo no tiene permiso para cambiar el control de versiones en este entorno.",
   "e3637d4c1e914b96": "Vuelve a conectarte para hacer cambios.",
@@ -1681,7 +2116,6 @@
   "93d59b8f1587be26": "Este proyecto no sigue ningún repositorio",
   "327bba2f0381e93b": "Elige los repositorios en los que trabaja este hilo.",
   "d8a076d180a42eeb": "Cada uno obtiene su propio worktree en la rama del hilo.",
-  "9dd213c5175c8eca": "Seleccionar todo",
   "7a06c344a44a1337": "No seleccionar nada",
   "92be104537cb5f65": "Iniciando el hilo…",
   "7787148f1b8bc2dd": "Espera a que termine de clonarse el proyecto.",
@@ -4135,6 +4569,9 @@
   "4f45df35356752d3": "Tu mensaje llega al agente al instante y cambia aquello en lo que está trabajando.",
   "c6b68b5251170cac": "Mientras el agente trabaja",
   "d0d51de28c6c1199": "Mantener pulsado Enviar, que usa la otra opción una vez, aún no está disponible.",
+  "5963543c7c6a2c47": "Respuesta háptica",
+  "b5db608b982cf547": "Háptica al transmitir",
+  "83b0225b2d79b155": "Vibrar mientras llegan las respuestas.",
   "b752d257b98e76e8": "Repositorio Git",
   "bf3283f05a785a2d": "Carpeta",
   "e9e59cea46148bff": "No encontrada",
@@ -4927,6 +5364,10 @@
   "b20b211e83d282ce": "cola",
   "70e10e8240b25752": "redirigir",
   "29af836a9813fd87": "mientras el agente trabaja",
+  "d10ff70f121a7296": "háptica",
+  "b81bb062c27f461b": "háptica al transmitir",
+  "a1c25237e923958d": "vibración",
+  "0a118e17be80ac33": "vibrar",
   "fabf341453338782": "Teclado",
   "962bf4b27886035b": "tecla retorno",
   "2820e65c890f459c": "enviar mensaje",
@@ -7143,7 +7584,6 @@
       "deletions"
     ]
   ],
-  "6f083128b9828423": "Deseleccionar todo",
   "cfcc3d020c77e1bb": "Seleccionar todo",
   "04312581589c000a": "No hay archivos modificados para hacer commit.",
   "17ba2250d62892e7": "Hacer commit en una rama nueva",
@@ -19107,7 +19547,6 @@
     " s"
   ],
   "1e9683e8ced34c3f": "Subir un nivel",
-  "3d7bbc303ccd2dd1": "Más acciones",
   "7396d44bd1e6a2d7": "Borrar búsqueda",
   "bb48cde32e9806cb": "Cerrar inspector",
   "5f8a3e7eb86b1879": "Cerrar búsqueda",
@@ -21482,6 +21921,8 @@
   ],
   "90de47fa94f44b62": "Toca la primera y la última línea para seleccionar un rango.",
   "59d1d5892fa0fffc": "Selecciona menos líneas para no superar el límite de contexto.",
+  "36e611becc48c0fc": "No hay scripts del proyecto",
+  "e4cc0c9d2dab4b7a": "Este proyecto aún no tiene scripts guardados",
   "35deec95da214069": "Abriendo terminal…",
   "31a015355ca74dc7": "Hilo no disponible",
   "06f2a471c549be90": "Esta ruta de terminal necesita un hilo y un espacio de trabajo activos.",
@@ -21580,6 +22021,7 @@
   ],
   "ae8b77333f48483d": "Abre los mensajes en cola para enviarlos ahora, editarlos o quitarlos",
   "17b875b68b15c9d7": "Desplazarse al final",
+  "8a4854e7c82b6069": "Muestra el objetivo y el uso",
   "0670e7f30dbecd48": "Esperando la aprobación del dispositivo",
   "54749e4dbf685fcb": "Reconectando…",
   "20973d6691a119af": "Reintentando la conexión…",
@@ -22269,6 +22711,8 @@
   "612d4933262f05d8": "Abre el hilo. Desliza a la izquierda para resolverlo.",
   "b24786c2d168ef2b": "Abre el hilo. Desliza a la izquierda para resolver o posponer.",
   "898d04352debc06e": "Abre el hilo",
+  "aee6ee218f9a6d73": "Deselecciona este hilo.",
+  "7e2ae05570ad9a39": "Selecciona este hilo.",
   "a94f4f487f873c7c": "Borrador",
   "79e1c2414afe8ab5": "Se envía al reconectar",
   "b0ee53f27b5d15c8": [
@@ -22565,8 +23009,8 @@
   "ded43a280aed9f20": "Abrir hilo",
   "5097fdc4275cdf52": "Automatización",
   "7635dd64bbbe10ec": "Abrir automatización",
-  "36e611becc48c0fc": "No hay scripts del proyecto",
-  "e4cc0c9d2dab4b7a": "Este proyecto aún no tiene scripts guardados",
+  "2a2fa55f8a6965af": "Objetivo",
+  "a49ef781dc54ea85": "Copiar objetivo",
   "ff14af278ec777a8": [
     "Descartar el mensaje de ",
     [
