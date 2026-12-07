@@ -41,7 +41,12 @@ const PENDING_MESSAGES_NOTICE = msg(
 type CreateState =
   | { readonly status: "idle" }
   | { readonly status: "creating" }
-  | { readonly status: "created"; readonly url: string; readonly share: ThreadGuestShare }
+  | {
+      readonly status: "created";
+      readonly url: string;
+      readonly lanUrl: string | null;
+      readonly share: ThreadGuestShare;
+    }
   | { readonly status: "failed"; readonly message: string };
 
 type GuestShareTarget = { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
@@ -95,7 +100,12 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
     setState({ status: "creating" });
     const result = await createGuestShare({ environmentId, input: { threadId } });
     if (result._tag === "Success") {
-      setState({ status: "created", url: result.value.url, share: result.value.share });
+      setState({
+        status: "created",
+        url: result.value.url,
+        lanUrl: result.value.lanUrl ?? null,
+        share: result.value.share,
+      });
       return;
     }
     if (isAtomCommandInterrupted(result)) {
@@ -138,6 +148,7 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
       (activeShare?.id === state.share.id && activeShare.guestName === null))
       ? state
       : null;
+  const createdLanUrl = createdLink?.lanUrl ?? null;
 
   const content = (
     <ScrollView
@@ -165,6 +176,34 @@ export function ThreadGuestShareSheet({ route }: StaticScreenProps<GuestShareTar
                   an unencrypted connection.
                 </T>
               </Text>
+            ) : null}
+            {createdLanUrl !== null ? (
+              <View className="gap-2 pt-1">
+                <Text className="px-1 text-xs text-foreground-muted">
+                  <T>On your local network</T>
+                </Text>
+                <View className="rounded-2xl border border-input-border bg-input px-3.5 py-3">
+                  <Text selectable numberOfLines={3} className="text-sm text-foreground">
+                    {createdLanUrl}
+                  </Text>
+                </View>
+                <Text className="px-1 text-xs text-foreground-muted">
+                  <T>
+                    For devices on the same network, over an unencrypted connection. Either link
+                    works once, and redeeming one ends the other.
+                  </T>
+                </Text>
+                <View className="flex-row gap-3">
+                  <View className="flex-1">
+                    <Button
+                      label={copied ? gt`Copied` : gt`Copy`}
+                      icon={copied ? "checkmark" : "doc.on.doc"}
+                      fullWidth
+                      onPress={() => void copy(createdLanUrl)}
+                    />
+                  </View>
+                </View>
+              </View>
             ) : null}
           </View>
           <View className="flex-row gap-3">

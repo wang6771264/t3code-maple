@@ -270,13 +270,44 @@ it.effect("keeps a network link's guest stream open where the tunnel checks woul
   }).pipe(Effect.provide(layerTest)),
 );
 
-it.effect("prefers the tunnel when T3 Connect serves the thread", () =>
+it.effect("prefers the tunnel and also offers the owner's network address", () =>
   Effect.gen(function* () {
     const { guestShares } = yield* shareThread;
     yield* Ref.set(lanOrigin, LAN);
-    const { url } = yield* guestShares.create({ threadId });
+    const { url, lanUrl } = yield* guestShares.create({ threadId });
     assert.equal(url.slice(0, url.indexOf("#")), "https://env.t3.test/guest");
+    // Same invite at the machine's own address, which spends it the same way.
+    assert.isString(lanUrl);
+    const lanLink = lanUrl ?? "";
+    assert.equal(lanLink.slice(0, lanLink.indexOf("#")), `${LAN}/guest`);
+    assert.equal(lanLink.slice(lanLink.indexOf("#") + 1), url.slice(url.indexOf("#") + 1));
   }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect(
+  "opens a tunnel link at the owner's network address once the tunnel stops serving it",
+  () =>
+    Effect.gen(function* () {
+      const { guestShares } = yield* shareThread;
+      yield* Ref.set(lanOrigin, LAN);
+      const { url } = yield* guestShares.create({ threadId });
+      const credential = url.slice(url.indexOf("#") + 1);
+      // The tunnel goes away; the link still opens from a device on the owner's network.
+      yield* Ref.set(hostname, null);
+      const { token } = yield* asLanGuest(guestShares.redeem({ credential, name: "Sam" }));
+      assert.isTrue(Exit.isSuccess(yield* Effect.exit(asLanGuest(guestShares.check(token)))));
+      // A request addressed elsewhere, a public peer, and a caller that is not a request: refused.
+      for (const request of [
+        lanRequest("elsewhere.test", Option.some("192.168.1.20")),
+        lanRequest(undefined, Option.some("203.0.113.9")),
+        lanRequest(undefined, Option.none()),
+      ]) {
+        assert.isTrue(
+          Exit.isFailure(yield* Effect.exit(asLanGuest(guestShares.check(token), request))),
+        );
+      }
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(guestShares.check(token))));
+    }).pipe(Effect.provide(layerTest)),
 );
 
 it.effect("spends an invite once and ends the guest stream when the owner stops sharing", () =>

@@ -32,7 +32,12 @@ const COPY_FEEDBACK_MS = 1200;
 type CreateState =
   | { readonly status: "idle" }
   | { readonly status: "creating" }
-  | { readonly status: "created"; readonly url: string; readonly share: ThreadGuestShare }
+  | {
+      readonly status: "created";
+      readonly url: string;
+      readonly lanUrl: string | null;
+      readonly share: ThreadGuestShare;
+    }
   | { readonly status: "failed"; readonly message: string };
 
 /** apps/mobile's useCanShareWithGuest: may create links here, with the Guest links beta on. */
@@ -99,7 +104,12 @@ export function ThreadGuestShareScreen() {
       { reportFailure: false },
     );
     if (result._tag === "Success") {
-      setState({ status: "created", url: result.value.url, share: result.value.share });
+      setState({
+        status: "created",
+        url: result.value.url,
+        lanUrl: result.value.lanUrl ?? null,
+        share: result.value.share,
+      });
       return;
     }
     if (isAtomCommandInterrupted(result)) {
@@ -127,6 +137,7 @@ export function ThreadGuestShareScreen() {
       (activeShare?.id === state.share.id && activeShare.guestName === null))
       ? state
       : null;
+  const createdLanUrl = createdLink?.lanUrl ?? null;
 
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
@@ -150,6 +161,41 @@ export function ThreadGuestShareScreen() {
                 {m(msg("Send it to one person. It works once and expires in 24 hours."))}
               </Text>
             </View>
+            {createdLanUrl !== null ? (
+              <View key="lan-link" layout={{ gap: 8 }}>
+                <Text fontSize={12} color={theme.muted} layout={{ paddingLeft: 4 }}>
+                  {m(msg("On your local network"))}
+                </Text>
+                <View
+                  layout={{ padding: 14, borderWidth: 1 }}
+                  style={{
+                    background: theme.inputBackground,
+                    borderColor: theme.inputBorder,
+                    cornerRadius: 16,
+                  }}
+                >
+                  <Text fontSize={14} color={theme.foreground} numberOfLines={3}>
+                    {createdLanUrl}
+                  </Text>
+                </View>
+                <Text fontSize={12} color={theme.muted} layout={{ paddingLeft: 4 }}>
+                  {m(
+                    msg(
+                      "For devices on the same network, over an unencrypted connection. Either link works once, and redeeming one ends the other.",
+                    ),
+                  )}
+                </Text>
+                <Button
+                  label={copied ? m(msg("Copied")) : m(msg("Copy"))}
+                  icon={copied ? "checkmark" : "doc.on.doc"}
+                  fullWidth
+                  onPress={() => {
+                    copyText(createdLanUrl);
+                    setCopiedAt(Date.now());
+                  }}
+                />
+              </View>
+            ) : null}
             <View key="actions" layout={{ flexDirection: "row", gap: 12 }}>
               <View layout={{ flex: 1 }}>
                 <Button

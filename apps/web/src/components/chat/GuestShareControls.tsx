@@ -62,7 +62,12 @@ export function GuestShareDialogHost() {
 type CreateState =
   | { readonly status: "idle" }
   | { readonly status: "creating" }
-  | { readonly status: "created"; readonly url: string; readonly lan: boolean }
+  | {
+      readonly status: "created";
+      readonly url: string;
+      readonly lan: boolean;
+      readonly lanUrl: string | null;
+    }
   | { readonly status: "failed"; readonly message: string };
 
 function GuestShareDialog({
@@ -100,6 +105,7 @@ function GuestShareDialog({
         status: "created",
         url: result.value.url,
         lan: guestShareReach(result.value.share.host) === "lan",
+        lanUrl: result.value.lanUrl ?? null,
       });
       return;
     }
@@ -113,6 +119,8 @@ function GuestShareDialog({
       message: error instanceof Error ? error.message : gt`Could not create a guest link.`,
     });
   };
+
+  const lanUrl = state.status === "created" ? state.lanUrl : null;
 
   return (
     <Dialog
@@ -155,6 +163,31 @@ function GuestShareDialog({
                     over an unencrypted connection.
                   </T>
                 </p>
+              ) : null}
+              {lanUrl !== null ? (
+                <>
+                  <p className="text-muted-foreground text-xs">
+                    <T>On your local network</T>
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      readOnly
+                      aria-label={gt`Guest link on your local network`}
+                      value={lanUrl}
+                      onFocus={(event) => event.currentTarget.select()}
+                    />
+                    <Button size="sm" variant="outline" onClick={() => copyToClipboard(lanUrl)}>
+                      {isCopied ? <CheckIcon /> : <CopyIcon />}
+                      {isCopied ? gt`Copied` : gt({ context: "verb, copy the link" })`Copy`}
+                    </Button>
+                  </div>
+                  <p className="text-muted-foreground text-xs">
+                    <T>
+                      For devices on the same network, over an unencrypted connection. Either link
+                      works once, and redeeming one ends the other.
+                    </T>
+                  </p>
+                </>
               ) : null}
             </div>
           ) : (

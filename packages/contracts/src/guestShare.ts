@@ -68,6 +68,12 @@ export type GuestShareCreateInput = typeof GuestShareCreateInput.Type;
 
 export const GuestShareCreateResult = Schema.Struct({
   url: TrimmedNonEmptyString,
+  /**
+   * The same share at this machine's address on the owner's network, when the server has one and
+   * the invite did not already use it. It spends the same one-time invite, so either link works,
+   * but only until one of them is redeemed.
+   */
+  lanUrl: Schema.optionalKey(Schema.optional(Schema.NullOr(TrimmedNonEmptyString))),
   share: ThreadGuestShare,
 });
 export type GuestShareCreateResult = typeof GuestShareCreateResult.Type;

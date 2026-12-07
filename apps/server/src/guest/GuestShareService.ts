@@ -326,14 +326,22 @@ const make = Effect.gen(function* () {
   );
   const lanOrigin = yield* GuestLanOrigin;
   /**
-   * Whether the link's host still serves this request: the tunnel for a Connect link. A network
-   * link has no tunnel, so the request itself must have arrived through that link's origin.
-   * Untraced, as it runs on every guest request like the token checks.
+   * Whether the link's host still serves this request: the tunnel for a Connect link, or this
+   * server's own network origin for either kind. A network link has no tunnel, so the request
+   * itself must have arrived through that link's origin. Untraced, as it runs on every guest
+   * request like the token checks.
    */
   const linkServesRequest = Effect.fnUntraced(function* (share: ThreadGuestShare) {
-    if (guestShareReach(share.host) === "connect") return (yield* connectHostname) === share.host;
     const request = yield* Effect.serviceOption(HttpServerRequest.HttpServerRequest);
-    return Option.isSome(request) && arrivesFromLan(request.value, share.host);
+    const arrivedHere = Option.isSome(request);
+    if (guestShareReach(share.host) === "connect") {
+      if ((yield* connectHostname) === share.host) return true;
+      // A Connect link opened on the owner's network spends the same invite; the guest still has
+      // to arrive at this server's own address from a private peer.
+      const origin = yield* lanOrigin;
+      return arrivedHere && origin !== null && arrivesFromLan(request.value, origin);
+    }
+    return arrivedHere && arrivesFromLan(request.value, share.host);
   });
   // A beta: while it is off, no link opens and every guest request is refused.
   const sharingEnabled = serverSettings.getSettings.pipe(
@@ -393,7 +401,9 @@ const make = Effect.gen(function* () {
       return yield* new GuestShareCreateError({ reason: "disabled" });
     }
     // Without a tunnel, the link leads to this server on the owner's own network.
-    const host = (yield* connectHostname) ?? (yield* lanOrigin);
+    const tunnelHost = yield* connectHostname;
+    const networkOrigin = yield* lanOrigin;
+    const host = tunnelHost ?? networkOrigin;
     if (host === null) {
       return yield* new GuestShareCreateError({ reason: "connect_unavailable" });
     }
@@ -418,7 +428,16 @@ const make = Effect.gen(function* () {
     }
     const credential = yield* signInvite(shareId);
     const page = guestShareReach(host) === "lan" ? host : `https://${host}`;
-    return { url: `${page}/guest#${credential}`, share: thread.guestShare };
+    // A Connect link also opens at this machine's network address, which sends the same invite.
+    const lanUrl =
+      networkOrigin === null || host === networkOrigin
+        ? null
+        : `${networkOrigin}/guest#${credential}`;
+    return {
+      url: `${page}/guest#${credential}`,
+      ...(lanUrl === null ? {} : { lanUrl }),
+      share: thread.guestShare,
+    };
   });
 
   const redeem = Effect.fn("GuestShareService.redeem")(function* (request: GuestRedeemRequest) {
