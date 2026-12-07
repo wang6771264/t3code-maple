@@ -51,9 +51,11 @@ import { CloudManagedEndpointRuntime } from "../cloud/ManagedEndpointRuntime.ts"
 import * as CommandOutputHub from "../orchestration-v2/CommandOutputHub.ts";
 import { GUEST_FAILURE } from "../orchestration-v2/GuestShareDecider.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
+import { buildBoundedThreadProjection } from "../orchestration-v2/threadHistoryPaging.ts";
 import { coalesceThreadLiveStream } from "../orchestration-v2/ThreadLiveEventCoalescer.ts";
-import { buildBoundedThreadStreamSnapshot } from "../orchestration-v2/ThreadStream.ts";
+import { boundedSnapshotResponseFields } from "../orchestration-v2/ThreadStream.ts";
 import {
+  projectThreadProjectionForWire,
   projectTurnItemForDetail,
   threadStreamEventItem,
 } from "../orchestration-v2/WireProjection.ts";
@@ -185,6 +187,11 @@ export class GuestShareService extends Context.Service<
     ) => Effect.Effect<void, GuestShareAccessError>;
     readonly stream: (
       session: string,
+      options?: {
+        readonly compactTurnItems?: boolean;
+        readonly dedupeBodies?: boolean;
+        readonly compactIds?: boolean;
+      },
     ) => Effect.Effect<Stream.Stream<GuestStreamEvent>, GuestShareAccessError>;
     /** The file of an HTML render in the shared thread, and its title. */
     readonly render: (
@@ -578,7 +585,14 @@ const make = Effect.gen(function* () {
    * The thread as the owner's thread subscription sends it: a bounded snapshot, then the same
    * wire events, batched the same way. Only the share's own state is added.
    */
-  const stream = Effect.fn("GuestShareService.stream")(function* (session: string) {
+  const stream = Effect.fn("GuestShareService.stream")(function* (
+    session: string,
+    options?: {
+      readonly compactTurnItems?: boolean;
+      readonly dedupeBodies?: boolean;
+      readonly compactIds?: boolean;
+    },
+  ) {
     const { thread, share } = yield* authorize(session, "session");
     const snapshot = yield* orchestrator
       .getThreadSnapshotWindow(thread.id, {
@@ -638,14 +652,24 @@ const make = Effect.gen(function* () {
     // A network link has no tunnel to lose; its host is its own origin.
     const linkHost =
       guestShareReach(share.host) === "lan" ? Effect.succeed(share.host) : connectHostname;
-    const openingSnapshot = buildBoundedThreadStreamSnapshot({
+    const bounded = buildBoundedThreadProjection({
       snapshotSequence: snapshot.snapshotSequence,
-      projection: {
+      projection: projectThreadProjectionForWire({
         ...snapshot.projection,
         turnItems: snapshot.projection.turnItems.map(withoutFileText),
         visibleTurnItems: snapshot.projection.visibleTurnItems.map(rowWithoutFileText),
-      },
+      }),
     });
+    const openingSnapshot = {
+      kind: "snapshot" as const,
+      snapshotSequence: snapshot.snapshotSequence,
+      ...boundedSnapshotResponseFields({
+        bounded,
+        compactTurnItems: options?.compactTurnItems === true,
+        dedupeBodies: options?.dedupeBodies === true,
+        compactIds: options?.compactIds === true,
+      }),
+    };
     const opening: ReadonlyArray<GuestStreamEvent> = [
       { type: "view", view: initialView },
       { type: "thread", item: openingSnapshot },
@@ -676,9 +700,10 @@ const make = Effect.gen(function* () {
         Effect.sync(() => {
           const record = sentRecord(share.id);
           record.openStreams += 1;
+          // Register before `dedupeBodies` blanks matching assistant reply text on the wire.
           rememberSent(
             share.id,
-            openingSnapshot.projection.visibleTurnItems.map((row) => row.item),
+            bounded.projection.visibleTurnItems.map((row) => row.item),
           );
           return record;
         }),
