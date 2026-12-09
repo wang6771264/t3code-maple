@@ -217,13 +217,33 @@ export function decideGuestMessageSend(input: {
   const share = input.thread.guestShare ?? null;
   if (share === null) return Result.fail("This thread has no guest link.");
   const message = share.messages.find((candidate) => candidate.id === input.guestMessageId);
+  // An autoRun share files a message sent the moment it arrives, before the reactor's dispatch
+  // lands; that dispatch must succeed so the message becomes the turn. On a plain share the
+  // owner is the only sender, and a second send of a resolved message stays a failure.
+  const alreadySent = message?.status === "sent" && share.autoRun === true;
+  if (message === undefined || (message.status !== "pending" && !alreadySent)) {
+    return Result.fail(`Guest message ${input.guestMessageId} is not pending.`);
+  }
   const name = share.guestName ?? "Guest";
-  const guestText = message?.text ?? "";
-  return Result.map(resolveMessage(share, input.guestMessageId, "sent"), (next) => ({
-    thread: { ...input.thread, guestShare: next, updatedAt: input.now },
+  const guestText = message.text;
+  const nextShare =
+    message.status === "pending"
+      ? {
+          ...share,
+          messages: trimResolved(
+            share.messages.map((candidate) =>
+              candidate.id === input.guestMessageId
+                ? { ...candidate, status: "sent" as const }
+                : candidate,
+            ),
+          ),
+        }
+      : share;
+  return Result.succeed({
+    thread: { ...input.thread, guestShare: nextShare, updatedAt: input.now },
     text: `Message from guest ${name}, sent by the owner:\n\n${guestText}`,
     guest: { guestMessageId: input.guestMessageId, name, text: guestText, shareId: share.id },
-  }));
+  });
 }
 
 /**

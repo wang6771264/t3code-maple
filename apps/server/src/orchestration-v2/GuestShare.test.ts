@@ -242,6 +242,51 @@ it.effect("an autoRun share marks a submitted message sent so it runs without ap
   }).pipe(Effect.provide(layerTest)),
 );
 
+it.effect("an autoRun share's reactor dispatch runs the already-sent message as a turn", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* setup({ autoRun: true });
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    yield* orchestrator.dispatch({
+      type: "thread.guest-share.redeem",
+      commandId: CommandId.make("redeem-auto-reactor"),
+      threadId,
+      shareId,
+      guestName: "Sam",
+    });
+    yield* orchestrator.dispatch({
+      type: "thread.guest-message.submit",
+      commandId: CommandId.make("submit-auto-reactor"),
+      threadId,
+      shareId,
+      guestMessageId,
+      text: "Run me now",
+    });
+    // The submit already filed the message as sent, and the reactor dispatches it with its own
+    // deterministic ids. That dispatch must succeed and become the turn, not fail because the
+    // message is no longer pending.
+    yield* orchestrator.dispatch({
+      type: "message.dispatch",
+      commandId: CommandId.make(`server:guest-message-auto-run:${threadId}:${guestMessageId}`),
+      threadId,
+      messageId: MessageId.make(`message:guest-message-auto-run:${threadId}:${guestMessageId}`),
+      guestMessageId,
+      text: "",
+      attachments: [],
+      dispatchMode: { type: "queue_after_active" },
+      createdBy: "user",
+      creationSource: "server",
+    });
+    const projection = yield* projections.getThreadProjection(threadId);
+    const sent = projection.messages.find(
+      (message) =>
+        message.id ===
+        MessageId.make(`message:guest-message-auto-run:${threadId}:${guestMessageId}`),
+    );
+    assert.equal(sent?.text, "Message from guest Sam, sent by the owner:\n\nRun me now");
+    assert.lengthOf(projection.runs, 1);
+  }).pipe(Effect.provide(layerTest)),
+);
+
 it.effect("a plain share keeps waiting guest messages pending for the owner", () =>
   Effect.gen(function* () {
     const orchestrator = yield* setup();

@@ -72,6 +72,36 @@ describe("lanHookBaseUrl", () => {
     );
   });
 
+  it("skips VPN and proxy TUN adapters and picks the real LAN one", () => {
+    assert.strictEqual(
+      lanHookBaseUrl({
+        bindHost: "0.0.0.0",
+        port: 3773,
+        platform: "win32",
+        interfaces: {
+          // v2rayN's sing-box TUN adapter, ordered first as Node reports it.
+          singbox_tun: [iface("172.18.0.1", "IPv4", "00:00:00:00:00:00")],
+          "OpenVPN TAP-Windows6": [iface("172.9.0.26")],
+          以太网: [iface("10.1.3.108")],
+          "vEthernet (Default Switch)": [iface("172.23.160.1", "IPv4", "00:15:5d:e6:51:01")],
+        },
+      }),
+      "http://10.1.3.108:3773",
+    );
+    assert.strictEqual(
+      lanHookBaseUrl({
+        bindHost: "::",
+        port: 80,
+        platform: "linux",
+        interfaces: {
+          tun0: [iface("10.44.0.2")],
+          utun4: [iface("198.18.0.1")],
+        },
+      }),
+      null,
+    );
+  });
+
   it("uses a concrete non-loopback bind host and rejects a loopback one", () => {
     assert.strictEqual(
       lanHookBaseUrl({ bindHost: "192.168.7.7", port: 3773, platform: "linux" }),

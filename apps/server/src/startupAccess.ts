@@ -61,8 +61,19 @@ export const WINDOWS_HOST_ADAPTER_MAC = /^(0a:00:27|00:50:56:c0:00):/i;
  */
 const LINUX_CONTAINER_INTERFACE = /^(ve-|vb-|vz-)/;
 
+/**
+ * VPN and proxy TUN/TAP adapters (sing-box, OpenVPN, WireGuard, Clash/Mihomo,
+ * ZeroTier, `tun`/`tap`/`utun`) reach no other device; names vary per install
+ * and are user-renameable, so this stays a heuristic beside the container list.
+ * Tailnet adapters stay listed: CGNAT ranks behind a real LAN one.
+ */
+const VPN_TUNNEL_INTERFACE =
+  /^(tun\d+|tap\d+|utun|wintun|tap-windows|sing-?box|openvpn|wireguard|clash|mihomo|zerotier)/i;
+
 export const isVirtualInterface = (name: string, platform: NodeJS.Platform): boolean =>
-  VIRTUAL_INTERFACE.test(name) || (platform === "linux" && LINUX_CONTAINER_INTERFACE.test(name));
+  VIRTUAL_INTERFACE.test(name) ||
+  VPN_TUNNEL_INTERFACE.test(name) ||
+  (platform === "linux" && LINUX_CONTAINER_INTERFACE.test(name));
 
 /**
  * Loopback or private-range IPv4 (LAN, tailnet, CGNAT), not link-local, in
