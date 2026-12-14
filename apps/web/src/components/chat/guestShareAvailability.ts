@@ -9,6 +9,23 @@ const reachedOnLan = (config: Pick<ServerConfig, "directEndpoints"> | undefined)
   config?.directEndpoints?.some((endpoint) => endpoint.kind === "lan") ?? false;
 
 /**
+ * Any of these servers advertises a LAN address a guest can open, so guests need no tunnel.
+ * Structural on purpose: settings scopes carry a narrower server config than presentations do.
+ */
+export const servedOnLan = (
+  configs: ReadonlyArray<
+    | {
+        readonly directEndpoints?: ReadonlyArray<{ readonly kind: string }> | undefined;
+      }
+    | null
+    | undefined
+  >,
+): boolean =>
+  configs.some(
+    (config) => config?.directEndpoints?.some((endpoint) => endpoint.kind === "lan") ?? false,
+  );
+
+/**
  * Whether this environment offers "Share with guest": the user may create links there, and its
  * Guest links beta is on (Settings > Labs). The server refuses links while the beta is off.
  * Guests arrive through T3 Connect or, at the server itself, on the owner's network. A policy

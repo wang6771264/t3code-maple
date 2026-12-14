@@ -20,6 +20,9 @@ import {
   useClientSettings,
   useClientSettingsHydrationStatus,
 } from "~/hooks/useSettings";
+import { servedOnLan } from "../chat/guestShareAvailability";
+import { primaryServerConfigAtom } from "~/state/server";
+import { useAtomValue } from "@effect/atom-react";
 import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
@@ -237,10 +240,12 @@ function ThreadPopoutWindowsRow() {
 function GuestLinksRowWithSignIn() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
+  const primaryConfig = useAtomValue(primaryServerConfigAtom);
   const { isSignedIn } = useAuth();
   const { openAuthPrompt } = useT3ConnectAuthPrompt();
-  // `isSignedIn` is undefined until Clerk loads.
-  if (isSignedIn !== false) return <GuestLinksRow />;
+  // This fork also serves guest links over the owner's network, so a server reached on its LAN
+  // keeps the switch without a T3 Connect sign-in. `isSignedIn` is undefined until Clerk loads.
+  if (servedOnLan([primaryConfig]) || isSignedIn !== false) return <GuestLinksRow />;
   return (
     <SettingsRow
       {...searchableSetting("guest-links")}
@@ -262,13 +267,23 @@ function GuestLinksRow() {
   const messages = useMessages();
   const scope = useOptionalSettingsScope();
   const primaryPolicy = usePrimaryManagedPolicy();
-  // Guests arrive through T3 Connect, so a policy that turns Connect off turns this off too.
-  const connectDenial = firstManagedDenial(
-    scope
-      ? scope.connectedEnvironments.map((environment) => environment.serverConfig?.managedPolicy)
-      : [primaryPolicy],
-    (policy) => managedCapabilityDenial(policy, "connect", messages),
-  );
+  // Guests arrive through T3 Connect, so a policy that turns Connect off turns this off too —
+  // unless a server here is reached on its own network, which serves guests without Connect.
+  const primaryConfig = useAtomValue(primaryServerConfigAtom);
+  const serverConfigs = scope
+    ? scope.connectedEnvironments.map((environment) => environment.serverConfig)
+    : [primaryConfig];
+  const lanServesGuests = servedOnLan(serverConfigs);
+  const connectDenial = lanServesGuests
+    ? undefined
+    : firstManagedDenial(
+        scope
+          ? scope.connectedEnvironments.map(
+              (environment) => environment.serverConfig?.managedPolicy,
+            )
+          : [primaryPolicy],
+        (policy) => managedCapabilityDenial(policy, "connect", messages),
+      );
   return (
     <SettingsRow
       serverScoped
