@@ -1,7 +1,8 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeHttpPlatform from "@effect/platform-node/NodeHttpPlatform";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import * as NodeServices from "@effect/platform-node/NodeServices";import {
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import {
   GUEST_HISTORY_ROUTE,
   GUEST_MESSAGE_MAX_LENGTH,
   GUEST_ROUTE_PREFIX,
@@ -30,7 +31,7 @@ import { guestSessionCookieOptions } from "./http.ts";
 import * as GuestHttp from "./http.ts";
 
 it.effect("keeps the guest session cookie off Secure where a network link runs on plain HTTP", () =>
-  Effect.gen(function* () {
+  Effect.sync(() => {
     const arrived = (headers: Record<string, string>) =>
       HttpServerRequest.fromWeb(
         new Request("http://192.168.1.5:3773/api/guest/redeem", { headers }),

@@ -5,7 +5,6 @@ import type {
   ProjectId,
   RuntimeMode,
   ScheduledTask,
-  ScheduledTaskPrecheck,
   ScheduledTaskThreadMode,
   ScheduledTaskUpsertSchedule,
   ScheduledTaskWebhookSignature,
@@ -199,31 +198,6 @@ export function scheduleFromDraft(draft: ScheduleDraft): ScheduledTaskUpsertSche
 }
 
 type Workspace = "worktree" | "root" | "existing_worktree";
-
-export type PrecheckDraft = {
-  readonly enabled: boolean;
-  readonly command: string;
-  readonly timeoutSeconds: string;
-};
-
-export const DEFAULT_PRECHECK: PrecheckDraft = {
-  enabled: false,
-  command: "",
-  timeoutSeconds: "",
-};
-
-/** The saved precheck, or null when the gate is off; an empty command clears it too. */
-export function precheckFromDraft(
-  draft: Pick<ScheduledTaskDraft, "precheck">,
-): ScheduledTaskPrecheck | null {
-  if (!draft.precheck.enabled || !draft.precheck.command.trim()) return null;
-  const seconds = draft.precheck.timeoutSeconds.trim();
-  return {
-    command: draft.precheck.command.trim(),
-    ...(seconds ? { timeoutSeconds: Number(seconds) } : {}),
-  };
-}
-
 export type ScheduledTaskDraft = {
   readonly task: ScheduledTask | null;
   readonly title: string;
@@ -240,7 +214,7 @@ export type ScheduledTaskDraft = {
   readonly enabled: boolean;
   readonly startFromOrigin: boolean;
   readonly runtimeMode: RuntimeMode;
-  readonly precheck: PrecheckDraft;
+  readonly gateScript: string;
 };
 
 function draftSignature(draft: ScheduledTaskDraft): string {
@@ -271,9 +245,7 @@ function draftSignature(draft: ScheduledTaskDraft): string {
     draft.enabled,
     draft.startFromOrigin,
     draft.runtimeMode,
-    draft.precheck.enabled,
-    draft.precheck.command,
-    draft.precheck.timeoutSeconds,
+    draft.gateScript,
   ]);
 }
 
@@ -282,18 +254,6 @@ export function hasScheduledTaskDraftChanges(
   current: ScheduledTaskDraft,
 ): boolean {
   return draftSignature(initial) !== draftSignature(current);
-}
-
-export function moveDraftToThread(
-  draft: ScheduledTaskDraft,
-  thread: { readonly id: ThreadId; readonly projectId: ProjectId },
-): ScheduledTaskDraft {
-  return {
-    ...draft,
-    threadId: thread.id,
-    projectId: thread.projectId,
-    threadMode: draft.threadMode === "new_thread" ? "continue" : draft.threadMode,
-  };
 }
 
 /** Leaves the thread but keeps the mode. Matches MCP: new threads stay out of the shared checkout. */
@@ -308,11 +268,31 @@ export function unbindDraftFromThread(draft: ScheduledTaskDraft): ScheduledTaskD
   };
 }
 
+function workspaceDraft(strategy: ScheduledTask["workspaceStrategy"]) {
+  return {
+    workspace: strategy.type,
+    baseRef: strategy.type === "worktree" ? strategy.baseRef : "",
+    checkoutPath: strategy.type === "existing_worktree" ? strategy.worktreePath : "",
+    startFromOrigin: strategy.type === "worktree" ? (strategy.startFromOrigin ?? false) : true,
+  } satisfies Partial<ScheduledTaskDraft>;
+}
+
+/** Back in the task's own project, its saved thread and workspace return; a read-only picker can't offer them. */
 export function changeDraftProject(
   draft: ScheduledTaskDraft,
   projectId: ProjectId,
 ): ScheduledTaskDraft {
   if (projectId === draft.projectId) return draft;
+  const saved = draft.task;
+  if (saved && projectId === saved.projectId) {
+    const restored = {
+      ...draft,
+      ...workspaceDraft(saved.workspaceStrategy),
+      projectId,
+      threadId: saved.threadId,
+    };
+    return draft.threadMode === "new_thread" ? unbindDraftFromThread(restored) : restored;
+  }
   return { ...unbindDraftFromThread(draft), projectId, baseRef: "", checkoutPath: "" };
 }
 
@@ -336,7 +316,7 @@ export function createDraft(
     enabled: true,
     startFromOrigin: true,
     runtimeMode: "full-access",
-    precheck: DEFAULT_PRECHECK,
+    gateScript: "",
   };
 }
 
@@ -351,28 +331,9 @@ export function editDraft(task: ScheduledTask): ScheduledTaskDraft {
     modelSelectionIsExplicit: true,
     schedule: scheduleDraftForTask(task),
     threadMode: scheduledTaskThreadMode(task),
-    workspace: task.workspaceStrategy.type,
-    baseRef: task.workspaceStrategy.type === "worktree" ? task.workspaceStrategy.baseRef : "",
-    checkoutPath:
-      task.workspaceStrategy.type === "existing_worktree"
-        ? task.workspaceStrategy.worktreePath
-        : "",
+    ...workspaceDraft(task.workspaceStrategy),
     enabled: task.enabled,
-    startFromOrigin:
-      task.workspaceStrategy.type === "worktree"
-        ? (task.workspaceStrategy.startFromOrigin ?? false)
-        : true,
     runtimeMode: task.runtimeMode,
-    precheck:
-      task.precheck === undefined
-        ? DEFAULT_PRECHECK
-        : {
-            enabled: true,
-            command: task.precheck.command,
-            timeoutSeconds:
-              task.precheck.timeoutSeconds === undefined
-                ? ""
-                : String(task.precheck.timeoutSeconds),
-          },
+    gateScript: task.gateScript ?? "",
   };
 }

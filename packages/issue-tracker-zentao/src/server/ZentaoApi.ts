@@ -213,13 +213,9 @@ export class ZentaoApi extends Context.Service<
     /** The bug with its action trail, which is where ZenTao keeps comments and changes. */
     readonly getBug: (key: string) => Effect.Effect<ZentaoBug, IssueTrackerError>;
     /**
-     * Rewrites the named fields of a bug. ZenTao's model refuses some transitions silently and
-     * answers every PUT with the bug as it was before, so the caller must read the bug back and
-     * verify, never trust this response.
-     *
-     * It does **not** move `status`: a PUT carrying `status: "resolved"` writes the 方案 and
-     * leaves the bug open. Every workflow move (确认, 解决, 关闭, 激活) therefore rides its own
-     * web page — see `confirmBug`, `resolveBug`, `closeBug` and `activateBug`.
+     * Rewrites the named fields of a bug. ZenTao refuses some transitions silently and answers
+     * every PUT with the bug as it was before, so read it back instead of trusting the response.
+     * `status` never moves here — workflow steps (确认, 解决, 关闭, 激活) ride their own web pages.
      */
     readonly updateBug: (
       key: string,

@@ -239,32 +239,6 @@ export const ScheduledTaskWebhookEndpoint = Schema.Struct({
 });
 export type ScheduledTaskWebhookEndpoint = typeof ScheduledTaskWebhookEndpoint.Type;
 
-export const SCHEDULED_TASK_PRECHECK_MAX_TIMEOUT_SECONDS = 600;
-export const SCHEDULED_TASK_PRECHECK_OUTPUT_MAX_CHARS = 2000;
-
-export const ScheduledTaskPrecheck = Schema.Struct({
-  command: TrimmedNonEmptyString.annotate({
-    description:
-      "Shell command run before each execution. Exit 0 runs the task; otherwise the run is skipped.",
-  }),
-  timeoutSeconds: Schema.optional(
-    Schema.Int.check(
-      Schema.isBetween({ minimum: 1, maximum: SCHEDULED_TASK_PRECHECK_MAX_TIMEOUT_SECONDS }),
-    ).annotate({ description: "Kill the precheck after this many seconds. Default 60." }),
-  ),
-}).annotate({
-  description: "Precheck gate. Non-zero exit, timeout or spawn failure skips this run.",
-});
-export type ScheduledTaskPrecheck = typeof ScheduledTaskPrecheck.Type;
-
-export const ScheduledTaskLastPrecheck = Schema.Struct({
-  at: IsoDateTime,
-  exitCode: Schema.NullOr(Schema.Int),
-  timedOut: Schema.Boolean,
-  output: Schema.String,
-});
-export type ScheduledTaskLastPrecheck = typeof ScheduledTaskLastPrecheck.Type;
-
 /**
  * Where runs go. One-thread modes launch their thread on the first run and keep it; `fresh_session`
  * starts each later run in a new provider session there.
@@ -301,11 +275,11 @@ export const ScheduledTask = Schema.Struct({
   lastRunStatus: ScheduledTaskRunStatus,
   lastRunError: Schema.NullOr(Schema.String),
   runCount: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  /** Shell command run before each scheduled run; the run starts only if it exits 0. */
+  gateScript: Schema.optional(TrimmedNonEmptyString),
   webhook: Schema.optional(ScheduledTaskWebhookEndpoint),
   /** Why the task cannot run regardless of `enabled`, such as a managed policy refusing webhooks. */
   blockedByPolicy: Schema.optionalKey(Schema.String),
-  precheck: Schema.optionalKey(ScheduledTaskPrecheck),
-  lastPrecheck: Schema.optionalKey(ScheduledTaskLastPrecheck),
 });
 export type ScheduledTask = typeof ScheduledTask.Type;
 
@@ -341,11 +315,10 @@ export const ScheduledTaskUpsertInput = Schema.Struct({
   modelSelection: ModelSelection,
   runtimeMode: RuntimeMode,
   interactionMode: ProviderInteractionMode,
+  /** Omitted: keep the stored command, or none for a new task. Null clears it. */
+  gateScript: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
   createdBy: Schema.optional(OrchestrationV2Actor),
   creationSource: Schema.optional(OrchestrationV2CreationSource),
-  precheck: Schema.optional(Schema.NullOr(ScheduledTaskPrecheck)).annotate({
-    description: "Omit to keep the stored precheck. Null clears it.",
-  }),
 });
 export type ScheduledTaskUpsertInput = typeof ScheduledTaskUpsertInput.Type;
 

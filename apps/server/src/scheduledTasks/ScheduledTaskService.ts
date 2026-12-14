@@ -6,9 +6,6 @@ import {
   ScheduledTask,
   ScheduledTaskError,
   ScheduledTaskId,
-  SCHEDULED_TASK_PRECHECK_OUTPUT_MAX_CHARS,
-  ScheduledTaskLastPrecheck,
-  ScheduledTaskPrecheck,
   ThreadId,
   ScheduledTaskWebhookDeliveryId,
   type ScheduledTaskDeleteInput,
@@ -32,6 +29,7 @@ import {
   managedRuntimeModeDenial,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Mac from "effect/crypto/Mac";
@@ -39,8 +37,8 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
-import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Exit from "effect/Exit";
 import * as Duration from "effect/Duration";
 import * as Metric from "effect/Metric";
@@ -56,9 +54,8 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
-import * as ProjectService from "../project/ProjectService.ts";
-import * as ProcessRunner from "../processRunner.ts";
 import * as Metrics from "../observability/Metrics.ts";
+import * as ProcessRunner from "../processRunner.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import {
   OrchestratorDispatchError,
@@ -109,6 +106,7 @@ const isOrchestratorDispatchError = Schema.is(OrchestratorDispatchError);
 const isThreadLaunchError = Schema.is(ThreadLaunchService.ThreadLaunchError);
 const isOrchestratorThreadMovedError = Schema.is(OrchestratorThreadMovedError);
 const PROMPT_TOO_LONG = "The filled-in prompt is too long.";
+const GATE_TIMEOUT = "60 seconds";
 const WEBHOOK_DELIVERY_RETENTION = 50;
 const WEBHOOK_DEDUPE_DELIVERY_RETENTION = 20;
 const WEBHOOK_FILTERED_DELIVERY_RETENTION = 20;
@@ -213,23 +211,6 @@ export type WebhookTriggerResult =
 const webhookFilters = (filters: ReadonlyArray<ScheduledTaskWebhookFilter> | undefined) =>
   filters?.length ? { filters } : {};
 
-/** The platform shell owns the precheck text, so users write ordinary one-line scripts. */
-const precheckShellCommand = (
-  command: string,
-  platform: NodeJS.Platform,
-): { readonly command: string; readonly args: ReadonlyArray<string> } =>
-  platform === "win32"
-    ? { command: "cmd.exe", args: ["/d", "/s", "/c", command] }
-    : { command: "/bin/sh", args: ["-c", command] };
-
-/** Precheck history keeps the tail: failures explain themselves at the end. */
-const precheckOutputTail = (output: string): string => {
-  if (output.length <= SCHEDULED_TASK_PRECHECK_OUTPUT_MAX_CHARS) return output;
-  const tail = output.slice(-SCHEDULED_TASK_PRECHECK_OUTPUT_MAX_CHARS);
-  // The cut may split a surrogate pair; a lone low surrogate cannot decode.
-  return /^[\uDC00-\uDFFF]/.test(tail) ? tail.slice(1) : tail;
-};
-
 const decodeTask = Schema.decodeUnknownEffect(ScheduledTask);
 const decodeTaskId = Schema.decodeUnknownOption(ScheduledTaskId);
 const decodeScheduleJson = Schema.decodeUnknownEffect(
@@ -247,11 +228,6 @@ const decodeHeadersJson = Schema.decodeUnknownOption(HeadersJson);
 const decodeMissingFieldsJson = Schema.decodeUnknownOption(MissingFieldsJson);
 const encodeHeadersJson = Schema.encodeSync(HeadersJson);
 const encodeMissingFieldsJson = Schema.encodeSync(MissingFieldsJson);
-const PrecheckJson = Schema.fromJsonString(Schema.NullOr(ScheduledTaskPrecheck));
-const LastPrecheckJson = Schema.fromJsonString(Schema.NullOr(ScheduledTaskLastPrecheck));
-const decodePrecheckJson = Schema.decodeUnknownOption(PrecheckJson);
-const decodeLastPrecheckJson = Schema.decodeUnknownOption(LastPrecheckJson);
-const encodeLastPrecheckJson = Schema.encodeSync(LastPrecheckJson);
 
 /**
  * Clients that predate thread modes send none, and may send a thread loaded before the first run
@@ -288,8 +264,7 @@ interface ScheduledTaskRow {
   readonly last_run_status: string;
   readonly last_run_error: string | null;
   readonly run_count: number;
-  readonly precheck_json: string | null;
-  readonly last_precheck_json: string | null;
+  readonly gate_script: string | null;
   readonly webhook_token: string | null;
   readonly webhook_secret: string | null;
 }
@@ -316,6 +291,11 @@ export class ScheduledTaskService extends Context.Service<
   ScheduledTaskService,
   {
     readonly list: () => Effect.Effect<ScheduledTaskListResult, ScheduledTaskError>;
+    readonly find: (id: ScheduledTaskId) => Effect.Effect<ScheduledTask | null, ScheduledTaskError>;
+    /** Like `find`, but waits out a run in progress so `nextRunAt` reflects its completion. */
+    readonly findSettled: (
+      id: ScheduledTaskId,
+    ) => Effect.Effect<ScheduledTask | null, ScheduledTaskError>;
     readonly subscribeList: () => Stream.Stream<ScheduledTaskListResult, ScheduledTaskError>;
     readonly upsert: (
       input: ScheduledTaskUpsertInput,
@@ -481,8 +461,6 @@ const decodeRow = Effect.fnUntraced(
     const webhook = schedule.type === "webhook" ? webhookEndpoint(row, origin) : undefined;
     const workspaceStrategy = yield* decodeWorkspaceStrategyJson(row.workspace_strategy_json);
     const modelSelection = yield* decodeModelSelectionJson(row.model_selection_json);
-    const precheck = Option.getOrUndefined(decodePrecheckJson(row.precheck_json));
-    const lastPrecheck = Option.getOrUndefined(decodeLastPrecheckJson(row.last_precheck_json));
     return yield* decodeTask({
       id: row.task_id,
       title: row.title,
@@ -505,9 +483,8 @@ const decodeRow = Effect.fnUntraced(
       lastRunStatus: row.last_run_status,
       lastRunError: row.last_run_error,
       runCount: row.run_count,
+      ...(row.gate_script === null ? {} : { gateScript: row.gate_script }),
       ...(webhook === undefined ? {} : { webhook }),
-      ...(precheck === undefined ? {} : { precheck }),
-      ...(lastPrecheck === undefined ? {} : { lastPrecheck }),
     });
   },
   (effect, row, _origin?) =>
@@ -564,16 +541,13 @@ export const layer = Layer.effect(
     const mac = yield* Mac.Mac;
     const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
     const threadManagement = yield* ThreadManagementService.ThreadManagementService;
-    // Optional on purpose: test layers that never run a precheck need not mock these.
-    // The production graph always provides both; a missing one records a skip.
-    const processRunner = yield* Effect.serviceOption(ProcessRunner.ProcessRunner);
-    const projectService = yield* Effect.serviceOption(ProjectService.ProjectService);
     const serviceScope = yield* Effect.scope;
     const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
     const secretRequests = yield* SecretRequests.SecretRequests;
     const scheduler = yield* Scheduler.Scheduler;
     const readWebhookOrigin = yield* ScheduledTaskWebhookOrigin;
     const managedPolicy = yield* ManagedPolicy.ManagedPolicy;
+    const processRunner = yield* Effect.serviceOption(ProcessRunner.ProcessRunner);
     // A folder that is not a Git repository, Scratch included, cannot hold a worktree.
     // Checked at fire time too: rows saved before this fallback, or whose folder has
     // since stopped being a repository, still carry a worktree strategy. Selected tracked
@@ -649,8 +623,7 @@ export const layer = Layer.effect(
         last_run_status,
         last_run_error,
         run_count,
-        precheck_json,
-        last_precheck_json,
+        gate_script,
         webhook_token,
         webhook_secret
       FROM scheduled_tasks
@@ -693,8 +666,7 @@ export const layer = Layer.effect(
         last_run_status,
         last_run_error,
         run_count,
-        precheck_json,
-        last_precheck_json,
+        gate_script,
         webhook_token,
         webhook_secret
       FROM scheduled_tasks
@@ -711,6 +683,19 @@ export const layer = Layer.effect(
       if (row === undefined) return null;
       return withPolicy(yield* decodeRow(row, yield* readWebhookOrigin));
     });
+
+    // A run's turn can finish before runTask records it, so wait for the completion write.
+    const findSettled = Effect.fn("ScheduledTaskService.findSettled")(function* (
+      id: ScheduledTaskId,
+    ) {
+      // Subscribe before reading so a write between the read and the wait still wakes it.
+      const subscription = yield* PubSub.subscribe(changesPubSub);
+      while (true) {
+        const task = yield* findTask(id);
+        if (task?.lastRunStatus !== "running") return task;
+        yield* PubSub.take(subscription);
+      }
+    }, Effect.scoped);
 
     const findWebhookCredentials = (id: ScheduledTaskId) =>
       getRows(id).pipe(
@@ -775,7 +760,7 @@ export const layer = Layer.effect(
           last_run_status,
           last_run_error,
           run_count,
-          precheck_json,
+          gate_script,
           webhook_token,
           webhook_secret
         )
@@ -801,7 +786,7 @@ export const layer = Layer.effect(
           ${task.lastRunStatus},
           ${task.lastRunError},
           ${task.runCount},
-          ${task.precheck === undefined ? null : JSON.stringify(task.precheck)},
+          ${task.gateScript ?? null},
           ${webhook.token},
           ${webhook.secret}
         WHERE ${requireExisting ? 0 : 1} = 1
@@ -825,7 +810,7 @@ export const layer = Layer.effect(
           model_selection_json = excluded.model_selection_json,
           runtime_mode = excluded.runtime_mode,
           interaction_mode = excluded.interaction_mode,
-          precheck_json = excluded.precheck_json,
+          gate_script = excluded.gate_script,
           updated_at = excluded.updated_at,
           -- Keep a next_run_at that a finishing run moved during this save, unless
           -- another edit changed the schedule or enabled state meanwhile.
@@ -1132,147 +1117,6 @@ export const layer = Layer.effect(
       yield* finished;
     });
 
-    /** The recorded gate outcome, guarded so a recreated task's row is not stamped. */
-    const recordPrecheck = Effect.fn("ScheduledTaskService.recordPrecheck")(function* (
-      task: ScheduledTask,
-      lastPrecheck: ScheduledTaskLastPrecheck,
-    ) {
-      yield* sql`
-        UPDATE scheduled_tasks
-        SET last_precheck_json = ${encodeLastPrecheckJson(lastPrecheck)}
-        WHERE task_id = ${task.id} AND created_at = ${task.createdAt}
-      `.pipe(
-        Effect.mapError((cause) =>
-          taskError("Could not record precheck outcome.", { taskId: task.id, cause }),
-        ),
-      );
-      yield* notifyChanged;
-    });
-
-    /** The precheck result, pass or skip; spawn and read failures record as skips. */
-    const runPrecheck = Effect.fn("ScheduledTaskService.runPrecheck")(function* (
-      task: ScheduledTask,
-      recordedAtIso: string,
-    ) {
-      const precheck = task.precheck;
-      if (precheck === undefined) {
-        return { at: recordedAtIso, exitCode: null, timedOut: false, output: "" };
-      }
-      if (Option.isNone(processRunner)) {
-        return {
-          at: recordedAtIso,
-          exitCode: null,
-          timedOut: false,
-          output: "The precheck process runner is not available in this environment.",
-        };
-      }
-      const platform = yield* HostProcess.Platform;
-      const shell = precheckShellCommand(precheck.command, platform);
-      const workspaceProject = Option.isSome(projectService)
-        ? yield* projectService.value
-            .getById(task.projectId)
-            .pipe(Effect.orElseSucceed(() => Option.none()))
-        : Option.none();
-      const workspaceRoot = Option.isSome(workspaceProject)
-        ? workspaceProject.value.workspaceRoot
-        : undefined;
-      const outcome = yield* processRunner.value
-        .run({
-          command: shell.command,
-          args: shell.args,
-          ...(workspaceRoot === undefined ? {} : { cwd: workspaceRoot }),
-          timeout: Duration.seconds(precheck.timeoutSeconds ?? 60),
-          // A timeout must record a skip, not fail the poll.
-          timeoutBehavior: "timedOutResult",
-          maxOutputBytes: 1024 * 1024,
-          outputMode: "truncate",
-        })
-        .pipe(
-          Effect.map((run): ScheduledTaskLastPrecheck => ({
-            at: recordedAtIso,
-            exitCode: run.code,
-            timedOut: run.timedOut,
-            output: precheckOutputTail(
-              run.stdout !== "" && run.stderr !== ""
-                ? `${run.stdout}\n${run.stderr}`
-                : run.stdout !== ""
-                  ? run.stdout
-                  : run.stderr,
-            ),
-          })),
-          Effect.catch((error) =>
-            Effect.succeed<ScheduledTaskLastPrecheck>({
-              at: recordedAtIso,
-              exitCode: null,
-              timedOut: false,
-              output: precheckOutputTail(error.message),
-            }),
-          ),
-        );
-      return outcome;
-    });
-
-    /**
-     * Runs the gate. Null: the precheck passed (or none) and the run continues. A skip
-     * records the outcome; a due scheduled occurrence also moves to its next run, so a
-     * failing gate cannot re-fire the same occurrence every poll tick.
-     */
-    const precheckGate = Effect.fn("ScheduledTaskService.precheckGate")(function* (
-      task: ScheduledTask,
-      trigger: "scheduled" | "manual" | "webhook",
-      startedAtIso: string,
-    ) {
-      const precheck = task.precheck;
-      if (precheck === undefined) return null;
-      const recorded = yield* runPrecheck(task, startedAtIso);
-      const passed = recorded.exitCode === 0 && !recorded.timedOut;
-      const reason = recorded.timedOut
-        ? `The precheck did not finish within ${precheck.timeoutSeconds ?? 60} seconds.`
-        : recorded.exitCode === null
-          ? `The precheck could not run: ${recorded.output}`
-          : `The precheck script exited ${recorded.exitCode}.`;
-      if (trigger === "scheduled" && !passed) {
-        // One write: the next occurrence plus the outcome. A row another edit moved
-        // keeps its own schedule, so the fall-through record below never advances it.
-        const next = nextRunAt(task, yield* localNow);
-        const [advanced] = yield* sql<{ task_id: string }>`
-          UPDATE scheduled_tasks
-          SET next_run_at = ${next},
-              updated_at = ${startedAtIso},
-              last_precheck_json = ${encodeLastPrecheckJson(recorded)}
-          WHERE task_id = ${task.id}
-            AND created_at = ${task.createdAt}
-            AND next_run_at IS ${task.nextRunAt}
-            AND last_run_at IS ${task.lastRunAt}
-          RETURNING task_id
-        `.pipe(
-          Effect.mapError((cause) =>
-            taskError("Could not reschedule after a failed precheck.", { taskId: task.id, cause }),
-          ),
-        );
-        if (advanced === undefined) yield* recordPrecheck(task, recorded).pipe(Effect.ignore);
-        else yield* notifyChanged;
-        yield* Effect.logInfo("Scheduled task precheck failed", { taskId: task.id, reason });
-        return { reason, task: yield* refreshedTask(task) };
-      }
-      yield* recordPrecheck(task, recorded).pipe(Effect.ignore);
-      if (!passed) {
-        yield* Effect.logInfo("Scheduled task precheck failed", { taskId: task.id, reason });
-        return { reason, task: yield* refreshedTask(task) };
-      }
-      return null;
-    });
-
-    const refreshedTask = Effect.fn("ScheduledTaskService.refreshedTask")(function* (
-      fallback: ScheduledTask,
-    ) {
-      const rows = yield* getRows(fallback.id).pipe(Effect.orElseSucceed(() => []));
-      const row = rows[0];
-      if (row === undefined) return fallback;
-      const decoded = yield* Effect.result(decodeRow(row, yield* readWebhookOrigin));
-      return Result.isSuccess(decoded) ? decoded.success : fallback;
-    });
-
     const watchRunOutcome = (
       taskId: ScheduledTaskId,
       startedAtIso: string,
@@ -1286,6 +1130,65 @@ export const layer = Layer.effect(
         Effect.forkIn(serviceScope),
         Effect.asVoid,
       );
+
+    // Passed: exit 0. Skipped: any other exit. A string: the command could not finish.
+    const checkGate = Effect.fn("ScheduledTaskService.checkGate")(function* (
+      task: ScheduledTask,
+      script: string,
+    ) {
+      if (Option.isNone(processRunner)) return "Gate scripts cannot run on this server.";
+      // A bound run works in its thread's folder, whatever strategy the task saved.
+      const thread =
+        task.threadId === null
+          ? null
+          : yield* threadManagement
+              .getThreadShell(ThreadId.make(task.threadId))
+              .pipe(Effect.orElseSucceed(() => null));
+      if (task.threadId !== null && thread === null) {
+        return "Could not find the thread for the gate script.";
+      }
+      const [project] = yield* sql<{ readonly workspace_root: string }>`
+        SELECT workspace_root FROM projection_projects
+        WHERE project_id = ${thread?.projectId ?? task.projectId} AND deleted_at IS NULL
+      `.pipe(
+        NodeSqliteClient.readOnly,
+        Effect.orElseSucceed(() => []),
+      );
+      const root = project?.workspace_root;
+      const worktreePath =
+        thread !== null
+          ? thread.worktreePath
+          : task.workspaceStrategy.type === "existing_worktree"
+            ? task.workspaceStrategy.worktreePath
+            : null;
+      const cwd = worktreePath ?? root;
+      if (cwd === undefined) return "Could not find the project folder for the gate script.";
+      const shell = (yield* HostProcess.isWindows) ? "cmd.exe" : "/bin/sh";
+      const runIn = (folder: string) =>
+        processRunner.value.run({
+          command: shell,
+          args: [script],
+          shell: true,
+          cwd: folder,
+          timeout: GATE_TIMEOUT,
+          timeoutBehavior: "timedOutResult",
+          maxOutputBytes: 4096,
+          outputMode: "truncate",
+        });
+      const result = yield* runIn(cwd).pipe(
+        // Storage cleanup removes a thread's worktree but keeps its path; only the run recreates it.
+        Effect.catchTags({
+          ProcessSpawnError: (error) =>
+            thread !== null && root !== undefined && root !== cwd
+              ? runIn(root)
+              : Effect.fail(error),
+        }),
+        Effect.result,
+      );
+      if (Result.isFailure(result)) return `Gate script could not run: ${result.failure.message}`;
+      if (result.success.timedOut) return `Gate script timed out after ${GATE_TIMEOUT}.`;
+      return result.success.code === 0 ? "passed" : "skipped";
+    });
 
     const runTask = Effect.fn("ScheduledTaskService.runTask")(function* (
       task: ScheduledTask,
@@ -1340,11 +1243,9 @@ export const layer = Layer.effect(
         }
         // A thread that stays busy would otherwise collect one copy of the
         // prompt per interval. A failed read falls through to the normal send.
-        if (
-          trigger === "scheduled" &&
-          active.schedule.type !== "once" &&
-          active.threadId !== null
-        ) {
+        const checksQueuedRun =
+          trigger === "scheduled" && active.schedule.type !== "once" && active.threadId !== null;
+        if (checksQueuedRun && active.threadId !== null) {
           const occurrence = yield* unfinishedOccurrence(
             active.id,
             ThreadId.make(active.threadId),
@@ -1362,6 +1263,26 @@ export const layer = Layer.effect(
             return { task: active, threadId: null, dispatchFailed: false };
           }
         }
+        // Run now and webhook deliveries are explicit requests, so only timed runs check first.
+        if (trigger === "scheduled" && active.gateScript !== undefined) {
+          const gate = yield* checkGate(active, active.gateScript);
+          if (gate !== "passed") {
+            yield* rescheduleMissedRun(
+              active,
+              yield* localNow,
+              "gate script did not pass",
+              gate === "skipped" ? undefined : gate,
+            );
+            return { task: active, threadId: null, dispatchFailed: false };
+          }
+        }
+        // A pause or edit while the checks above awaited wins; the next poll reads the saved task.
+        if (
+          (checksQueuedRun || (trigger === "scheduled" && active.gateScript !== undefined)) &&
+          (yield* findTask(active.id))?.updatedAt !== active.updatedAt
+        ) {
+          return { task: active, threadId: null, dispatchFailed: false };
+        }
         // Reject queued deliveries after pause, same-id recreation or trigger changes.
         if (webhook !== undefined) {
           const reason =
@@ -1375,15 +1296,6 @@ export const layer = Layer.effect(
                     ? "The task was paused before this delivery ran."
                     : null;
           if (reason !== null) return yield* new WebhookDeliverySkipped({ reason });
-        }
-
-        // The gate runs before the run is marked, so a skipped run leaves no stuck row.
-        const gate = yield* precheckGate(active, trigger, startedAtIso);
-        if (gate !== null) {
-          if (webhook !== undefined) {
-            return yield* new WebhookDeliverySkipped({ reason: gate.reason });
-          }
-          return { task: gate.task, threadId: null, dispatchFailed: false };
         }
 
         if (webhook === undefined) yield* markRunning(active.id, startedAtIso);
@@ -1630,6 +1542,7 @@ export const layer = Layer.effect(
         WHERE task_id = ${task.id}
           AND next_run_at IS ${task.nextRunAt}
           AND last_run_at IS ${task.lastRunAt}
+          AND updated_at = ${task.updatedAt}
         RETURNING task_id
       `.pipe(
         Effect.mapError((cause) =>
@@ -1641,9 +1554,9 @@ export const layer = Layer.effect(
 
     const runDueTasks = Effect.fn("ScheduledTaskService.runDueTasks", { attributes: routineSpan })(
       function* () {
-        const now = yield* localNow;
-        const nowMs = DateTime.toEpochMillis(now);
+        const nowMs = yield* Clock.currentTimeMillis;
         if (yield* dueTasks.isIdle(nowMs)) return;
+        const now = DateTime.setZone(DateTime.makeUnsafe(nowMs), DateTime.zoneMakeLocal());
         const readVersion = yield* dueTasks.version;
         const [next] = yield* sql<{ next_run_at: string | null }>`
         SELECT MIN(next_run_at) AS next_run_at FROM scheduled_tasks
@@ -1690,8 +1603,11 @@ export const layer = Layer.effect(
               Effect.catch((cause) =>
                 Effect.logWarning("Scheduled task run failed", { taskId: task.id, cause }),
               ),
+              // Not awaited: a dispatch that never returns would hold the scheduler's
+              // permit and stop every other task. activeRuns keeps a task to one run.
+              Effect.forkIn(serviceScope, { startImmediately: true }),
             ),
-          { concurrency: 1, discard: true },
+          { discard: true },
         );
       },
     );
@@ -1721,8 +1637,9 @@ export const layer = Layer.effect(
                 DateTime.toEpochMillis(startedAt.value) < DateTime.toEpochMillis(slot)
                   ? iso(slot)
                   : nextRunAfterRun(task, now);
-              // A one-time run, or a still-due fixed-time slot inside its grace period, commits
-              // its dispatch with an accepted receipt; without one, run it again.
+              // A one-time run, a still-due fixed-time slot inside its grace period, or an interval
+              // run that was due when it started (not a Run now ahead of it) commits its dispatch
+              // with an accepted receipt; without one, run it again.
               const retryAt =
                 next === null && task.enabled && task.schedule.type === "once"
                   ? DateTime.make(task.schedule.runAt)
@@ -1732,7 +1649,14 @@ export const layer = Layer.effect(
                       Option.isSome(scheduledNext) &&
                       DateTime.toEpochMillis(scheduledNext.value) <= DateTime.toEpochMillis(slot)
                     ? Option.some(slot)
-                    : Option.none();
+                    : task.enabled &&
+                        task.schedule.type === "interval" &&
+                        Option.isSome(startedAt) &&
+                        Option.isSome(scheduledNext) &&
+                        DateTime.toEpochMillis(scheduledNext.value) <=
+                          DateTime.toEpochMillis(startedAt.value)
+                      ? scheduledNext
+                      : Option.none();
               const retry =
                 Option.isSome(retryAt) &&
                 Option.isSome(startedAt) &&
@@ -1952,42 +1876,39 @@ export const layer = Layer.effect(
           : input.schedule.type === "once"
             ? { type: "once", runAt: iso(DateTime.makeUnsafe(input.schedule.runAt)) }
             : input.schedule;
-      const webhook =
-        input.schedule.type === "webhook"
-          ? yield* Effect.gen(function* () {
-              const existing = existingTask === null ? null : yield* findWebhookCredentials(id);
-              const token = existing?.token ?? (yield* newWebhookToken);
-              const signature = input.schedule.type === "webhook" ? input.schedule.signature : null;
-              // A secretRef is a value the user entered for an agent; this
-              // save consumes it, so it cannot be used again. A replay of a
-              // save that already used it keeps the secret that save stored.
-              const replay = input.commandId !== undefined && existing?.secret != null;
-              const fromRef =
-                signature?.secretRef === undefined
-                  ? undefined
-                  : yield* secretRequests
-                      .consume({ ref: signature.secretRef, projectId: input.projectId })
-                      .pipe(
-                        Effect.catch((error) =>
-                          replay
-                            ? Effect.void
-                            : Effect.fail(taskError(error.message, { taskId: id })),
-                        ),
-                      );
-              // A ref, when given, is the only source: a plain secret sent
-              // alongside it must not replace what a replayed save stored.
-              const provided = signature?.secretRef === undefined ? signature?.secret : fromRef;
-              const secret = signature == null ? null : (provided ?? existing?.secret ?? null);
-              const secretChanged =
-                signature == null || provided !== undefined || existing === null;
-              if (signature != null && secret === null) {
-                return yield* taskError("A webhook signature check needs a signing secret.", {
-                  taskId: id,
-                });
-              }
-              return { token, secret, secretChanged };
-            })
-          : { token: null, secret: null, secretChanged: true };
+      let webhook;
+      if (input.schedule.type === "webhook") {
+        const existing = existingTask === null ? null : yield* findWebhookCredentials(id);
+        const token = existing?.token ?? (yield* newWebhookToken);
+        const signature = input.schedule.type === "webhook" ? input.schedule.signature : null;
+        // A secretRef is a value the user entered for an agent; this
+        // save consumes it, so it cannot be used again. A replay of a
+        // save that already used it keeps the secret that save stored.
+        const replay = input.commandId !== undefined && existing?.secret != null;
+        const fromRef =
+          signature?.secretRef === undefined
+            ? undefined
+            : yield* secretRequests
+                .consume({ ref: signature.secretRef, projectId: input.projectId })
+                .pipe(
+                  Effect.catch((error) =>
+                    replay ? Effect.void : Effect.fail(taskError(error.message, { taskId: id })),
+                  ),
+                );
+        // A ref, when given, is the only source: a plain secret sent
+        // alongside it must not replace what a replayed save stored.
+        const provided = signature?.secretRef === undefined ? signature?.secret : fromRef;
+        const secret = signature == null ? null : (provided ?? existing?.secret ?? null);
+        const secretChanged = signature == null || provided !== undefined || existing === null;
+        if (signature != null && secret === null) {
+          return yield* taskError("A webhook signature check needs a signing secret.", {
+            taskId: id,
+          });
+        }
+        webhook = { token, secret, secretChanged };
+      } else {
+        webhook = { token: null, secret: null, secretChanged: true };
+      }
       const workspaceStrategy = yield* resolveWorkspaceStrategy(
         input.projectId,
         input.workspaceStrategy,
@@ -1998,11 +1919,8 @@ export const layer = Layer.effect(
         isSameSchedule(existingTask.schedule, schedule);
       if (!scheduleUnchanged)
         yield* requireFutureOnce({ enabled: input.enabled, schedule }, now, id);
-      // Omitted keeps the stored precheck, so a client that predates it can re-save
-      // a task without clearing it. Null clears.
-      const precheck =
-        input.precheck == null ? (existingTask?.precheck ?? undefined) : input.precheck;
-      const lastPrecheck = existingTask?.lastPrecheck;
+      const gateScript =
+        input.gateScript === undefined ? existingTask?.gateScript : input.gateScript;
       const task: ScheduledTask = {
         id,
         title: input.title,
@@ -2027,8 +1945,7 @@ export const layer = Layer.effect(
         lastRunStatus: existingTask?.lastRunStatus ?? "never",
         lastRunError: existingTask?.lastRunError ?? null,
         runCount: existingTask?.runCount ?? 0,
-        ...(precheck === undefined ? {} : { precheck }),
-        ...(lastPrecheck === undefined ? {} : { lastPrecheck }),
+        ...(gateScript == null ? {} : { gateScript }),
       };
       yield* saveTask(
         task,
@@ -2987,7 +2904,7 @@ export const layer = Layer.effect(
     const dispatchPending = Effect.fn("ScheduledTaskService.dispatchPendingWebhooks", {
       attributes: routineSpan,
     })(function* () {
-      const now = DateTime.toEpochMillis(yield* localNow);
+      const now = yield* Clock.currentTimeMillis;
       if (yield* pendingWebhooks.isIdle(now)) return;
       const readVersion = yield* pendingWebhooks.version;
       yield* sql`UPDATE scheduled_task_webhook_pending SET state = 'dispatching' WHERE state = 'pending' AND due_at <= ${now}`;
@@ -3104,6 +3021,8 @@ export const layer = Layer.effect(
 
     return ScheduledTaskService.of({
       list,
+      find: findTask,
+      findSettled,
       subscribeList,
       upsert,
       setEnabled,
