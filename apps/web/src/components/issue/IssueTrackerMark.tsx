@@ -1,4 +1,4 @@
-import type { StandaloneIssueTrackerDescriptor } from "@t3tools/contracts";
+import type { StandaloneIssueTrackerDescriptor } from "@t3tools/contracts/issue";
 import { TicketIcon } from "lucide-react";
 
 import type { Icon } from "../Icons";

@@ -1,26 +1,24 @@
 import { useAtomValue } from "@effect/atom-react";
+import type { EnvironmentThreadStructure } from "@t3tools/client-runtime/state/shell";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthOrchestrationOperateScope,
-  type ChatAttachment,
-  type GuestMessageId,
-  type ScopedThreadRef,
-  type ThreadGuestShare,
-  guestShareReach,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { GuestMessageId } from "@t3tools/contracts/baseSchemas";
+import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { guestShareReach, type ThreadGuestShare } from "@t3tools/contracts/guestShare";
 import { msg, T, useGT, plural, part } from "gt-react";
 import { CheckIcon, CopyIcon, UserIcon } from "lucide-react";
 import { useState } from "react";
+import * as Atom from "effect/reactivity/Atom";
 
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
-import { useQuietThreadProjection } from "~/state/entities";
 import { serverEnvironment } from "~/state/server";
 import { useEnvironmentScope } from "~/state/session";
-import { threadEnvironment } from "~/state/threads";
+import { environmentThreadDetails, threadEnvironment } from "~/state/threads";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { cn } from "~/lib/utils";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
@@ -44,8 +42,15 @@ import { GuestMessageAttachments } from "./GuestMessageAttachments";
 import { GuestMessageName, guestBubbleClassName } from "./guestMessageStyle";
 import { guestShareDialog } from "./guestShareDialogState";
 
+const NO_THREAD = Atom.make(null);
+const selectGuestShare = (thread: EnvironmentThreadStructure | null) =>
+  thread?.projection.thread.guestShare ?? null;
+
 function useThreadGuestShare(threadRef: ScopedThreadRef | null): ThreadGuestShare | null {
-  return useQuietThreadProjection(threadRef)?.projection.thread.guestShare ?? null;
+  return useAtomValue(
+    threadRef === null ? NO_THREAD : environmentThreadDetails.quietThreadAtom(threadRef),
+    selectGuestShare,
+  );
 }
 
 export function GuestShareDialogHost() {
@@ -149,6 +154,7 @@ function GuestShareDialog({
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
                 <Input
+                  data-broadcast-field
                   readOnly
                   aria-label={gt`Guest link`}
                   value={state.url}
@@ -174,6 +180,7 @@ function GuestShareDialog({
                   </p>
                   <div className="flex items-center gap-2">
                     <Input
+                      data-broadcast-field
                       readOnly
                       aria-label={gt`Guest link on your local network`}
                       value={lanUrl}

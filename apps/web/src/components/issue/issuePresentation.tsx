@@ -1,4 +1,8 @@
-import type { IssueState, IssueTrackerConnection, IssueTrackerKind } from "@t3tools/contracts";
+import type {
+  IssueState,
+  IssueTrackerConnection,
+  IssueTrackerKind,
+} from "@t3tools/contracts/issue";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { CircleCheckIcon, CircleDotIcon, CircleSlashIcon } from "lucide-react";
 

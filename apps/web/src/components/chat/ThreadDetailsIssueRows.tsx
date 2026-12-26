@@ -1,14 +1,19 @@
-import { threadIssueKeyOf, type ScopedThreadRef, type ThreadIssueLink } from "@t3tools/contracts";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { useAtomValue } from "@effect/atom-react";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { threadIssueKeyOf, type ThreadIssueLink } from "@t3tools/contracts/issue";
+import { formatCount } from "@t3tools/shared/usageFormat";
 import { useGT, useLocale, plural, part } from "gt-react";
 import { MessageSquareIcon } from "lucide-react";
-import type { MouseEvent } from "react";
+import { memo, type MouseEvent } from "react";
 
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { cn } from "~/lib/utils";
 import { useRightPanelStore } from "~/rightPanelStore";
-import { useQuietThreadShell, useServerConfigs } from "~/state/entities";
+import { useThreadIssueLinks } from "~/state/entities";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { useKnownTrackers } from "~/state/issueTrackers";
 import { useLinkedIssueDetail } from "~/state/issues";
+import { environmentPresentations } from "~/state/presentation";
 import { textDirection } from "~/textDirection";
 import { setThreadDetailsExpanded, useThreadDetailsExpanded } from "~/threadDetailsExpandedStore";
 
@@ -45,7 +50,11 @@ function LinkedIssueRow({
 }) {
   const gt = useGT();
   const locale = useLocale();
-  const configs = useServerConfigs();
+  const formattingLocale = useFormattingLocale();
+  const offersIssues = useAtomValue(
+    environmentPresentations.serverConfigsAtom,
+    (configs) => configs.get(threadRef.environmentId)?.environment.capabilities.issues === true,
+  );
   const detail = useLinkedIssueDetail(threadRef.environmentId, link, mountScope);
   // A git host's kind already has its presentation here; only a standalone tracker's name and
   // mark come from the environment's tracker list.
@@ -66,7 +75,7 @@ function LinkedIssueRow({
     onClick: (event: MouseEvent<HTMLElement>) => {
       event.stopPropagation();
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (configs.get(threadRef.environmentId)?.environment.capabilities.issues !== true) return;
+      if (!offersIssues) return;
       event.preventDefault();
       useRightPanelStore.getState().openIssue(threadRef, link);
       onOpen?.();
@@ -94,7 +103,7 @@ function LinkedIssueRow({
         className="inline-flex shrink-0 items-center gap-0.5 tabular-nums"
       >
         <MessageSquareIcon aria-hidden className="size-3" />
-        <span aria-hidden>{detail.commentCount}</span>
+        <span aria-hidden>{formatCount(detail.commentCount, formattingLocale)}</span>
       </span>
     ) : null;
   const assignedActors = detail?.assignees ?? [];
@@ -218,7 +227,8 @@ export function ThreadDetailsIssueRows({
   const expanded = useThreadDetailsExpanded(compact ? threadRef : null, "issues");
   const row = (link: ThreadIssueLink) => (
     <LinkedIssueRow
-      key={threadIssueKeyOf(link)}
+      // Legacy threads can hold one issue under two key spellings until it is unlinked.
+      key={`${threadIssueKeyOf(link)}\u0000${link.key}`}
       link={link}
       threadRef={threadRef}
       compact={compact}
@@ -245,7 +255,13 @@ export function ThreadDetailsIssueRows({
   );
 }
 
-export function ThreadDetailsThreadIssueRows({ threadRef }: { threadRef: ScopedThreadRef }) {
-  const links = useQuietThreadShell(threadRef)?.issues ?? [];
-  return <ThreadDetailsIssueRows links={links} threadRef={threadRef} />;
-}
+// Panel parents re-render on every shell and config change; only the issue links matter here.
+export const ThreadDetailsThreadIssueRows = memo(
+  function ThreadDetailsThreadIssueRows({ threadRef }: { threadRef: ScopedThreadRef }) {
+    const links = useThreadIssueLinks(threadRef);
+    return <ThreadDetailsIssueRows links={links} threadRef={threadRef} />;
+  },
+  (previous, next) =>
+    previous.threadRef.environmentId === next.threadRef.environmentId &&
+    previous.threadRef.threadId === next.threadRef.threadId,
+);
