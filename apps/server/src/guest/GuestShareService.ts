@@ -388,10 +388,14 @@ const make = Effect.gen(function* () {
     }
     return arrivedHere && arrivesFromLan(request.value, share.host);
   });
-  // A beta: while it is off, no link opens and every guest request is refused.
-  const sharingEnabled = serverSettings.getSettings.pipe(
-    Effect.map((settings) => settings.guestSharingEnabled),
-    Effect.orElseSucceed(() => false),
+  // A beta: while it is off, no link opens and every guest request is refused. LAN-only pauses
+  // links made through T3 Connect and keeps new links on the owner's network.
+  const guestSettings = serverSettings.getSettings.pipe(
+    Effect.map((settings) => ({
+      enabled: settings.guestSharingEnabled,
+      lanOnly: settings.guestSharingLanOnly,
+    })),
+    Effect.orElseSucceed(() => ({ enabled: false, lanOnly: false })),
   );
 
   const dispatchGuestCommand = (
@@ -424,16 +428,18 @@ const make = Effect.gen(function* () {
     const { thread } = yield* orchestrator
       .getThreadRecords(claims.value.threadId, [])
       .pipe(Effect.mapError(() => inactive));
+    const settings = yield* guestSettings;
     const share = thread.guestShare;
     const now = yield* DateTime.now;
     if (
-      !(yield* sharingEnabled) ||
+      !settings.enabled ||
       !share ||
       share.id !== claims.value.shareId ||
       thread.archivedAt !== null ||
       thread.deletedAt !== null ||
       DateTime.toEpochMillis(now) >= Date.parse(share.expiresAt) ||
       (kind === "session" && share.guestName === null) ||
+      (settings.lanOnly && guestShareReach(share.host) === "connect") ||
       !(yield* linkServesRequest(share))
     ) {
       return yield* inactive;
@@ -442,15 +448,19 @@ const make = Effect.gen(function* () {
   });
 
   const create = Effect.fn("GuestShareService.create")(function* (input: GuestShareCreateInput) {
-    if (!(yield* sharingEnabled)) {
+    const settings = yield* guestSettings;
+    if (!settings.enabled) {
       return yield* new GuestShareCreateError({ reason: "disabled" });
     }
-    // Without a tunnel, the link leads to this server on the owner's own network.
-    const tunnelHost = yield* connectHostname;
+    // Without a tunnel, or with LAN-only sharing, the link leads to this server on the owner's
+    // own network.
+    const tunnelHost = settings.lanOnly ? null : yield* connectHostname;
     const networkOrigin = yield* lanOrigin;
     const host = tunnelHost ?? networkOrigin;
     if (host === null) {
-      return yield* new GuestShareCreateError({ reason: "connect_unavailable" });
+      return yield* new GuestShareCreateError({
+        reason: settings.lanOnly ? "lan_unavailable" : "connect_unavailable",
+      });
     }
     const shareId = GuestShareId.make(base64UrlEncode(yield* random.randomBytes(SHARE_ID_BYTES)));
     const now = yield* DateTime.now;
@@ -782,13 +792,16 @@ const make = Effect.gen(function* () {
       ),
       Stream.takeUntil((event) => event.type === "ended"),
       // Unlinking T3 Connect closes it quietly, so a tunnel that comes back on the same host
-      // keeps the guest in. Turning the beta off closes it the same way. Closing and expiry end
-      // it above, with `ended`.
+      // keeps the guest in. Turning the beta off, or LAN-only on for a tunnel link, closes it the
+      // same way. Closing and expiry end it above, with `ended`.
       Stream.interruptWhen(
-        Effect.all([linkHost, sharingEnabled]).pipe(
+        Effect.all([linkHost, guestSettings]).pipe(
           Effect.repeat({
             schedule: Schedule.spaced(ACCESS_RECHECK_INTERVAL),
-            until: ([host, enabled]) => host !== share.host || !enabled,
+            until: ([host, settings]) =>
+              host !== share.host ||
+              !settings.enabled ||
+              (settings.lanOnly && guestShareReach(share.host) === "connect"),
           }),
         ),
       ),

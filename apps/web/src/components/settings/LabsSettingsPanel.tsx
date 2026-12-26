@@ -55,6 +55,7 @@ export function LabsSettingsPanel() {
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
+        <GuestLanOnlyRow />
         <WorkflowsRow />
         <WorkflowSkippedRunsRow />
         <BackgroundCompactionRow />
@@ -305,6 +306,30 @@ function GuestLinksRow() {
           checked={settings.guestSharingEnabled}
           onCheckedChange={(checked) => updateSettings({ guestSharingEnabled: Boolean(checked) })}
           aria-label={gt`Guest links`}
+        />
+      }
+    />
+  );
+}
+
+function GuestLanOnlyRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  if (!settings.guestSharingEnabled) return null;
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("guest-links-lan-only")}
+      settingKeys={["guestSharingLanOnly"]}
+      description={gt`Only hand out guest links that open on your local network. Guest links made through T3 Connect stop working while this is on, and creating a link fails if this server is not reachable from other devices on your network.`}
+      control={
+        <ScopedSwitch
+          settingKeys={["guestSharingLanOnly"]}
+          checked={settings.guestSharingLanOnly}
+          onCheckedChange={(checked) => updateSettings({ guestSharingLanOnly: Boolean(checked) })}
+          aria-label={gt`LAN-only guest links`}
         />
       }
     />

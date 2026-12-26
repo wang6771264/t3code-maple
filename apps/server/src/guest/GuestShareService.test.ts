@@ -284,6 +284,48 @@ it.effect("prefers the tunnel and also offers the owner's network address", () =
   }).pipe(Effect.provide(layerTest)),
 );
 
+it.effect("with LAN-only on, offers only the owner's network address", () =>
+  Effect.gen(function* () {
+    const { guestShares } = yield* shareThread;
+    yield* Ref.set(lanOrigin, LAN);
+    const settings = yield* ServerSettings.ServerSettingsService;
+    yield* settings.updateSettings({ guestSharingLanOnly: true });
+    const { url, lanUrl } = yield* guestShares.create({ threadId });
+    assert.equal(url.slice(0, url.indexOf("#")), `${LAN}/guest`);
+    assert.isUndefined(lanUrl);
+    const credential = url.slice(url.indexOf("#") + 1);
+    // The network link opens from a device on the owner's network.
+    const { token } = yield* asLanGuest(guestShares.redeem({ credential, name: "Sam" }));
+    assert.isTrue(Exit.isSuccess(yield* Effect.exit(asLanGuest(guestShares.check(token)))));
+    // With no network origin, the tunnel is not used and creation names the missing network.
+    yield* Ref.set(lanOrigin, null);
+    assert.equal((yield* Effect.flip(guestShares.create({ threadId }))).reason, "lan_unavailable");
+    yield* settings.updateSettings({ guestSharingLanOnly: false });
+  }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect("pauses tunnel guest links while guest links are LAN-only", () =>
+  Effect.gen(function* () {
+    const { guestShares, credential } = yield* shareThread;
+    const { token } = yield* guestShares.redeem({ credential, name: "Sam" });
+    const collecting = yield* Stream.runCollect(yield* guestShares.stream(token)).pipe(
+      Effect.forkChild,
+    );
+    const settings = yield* ServerSettings.ServerSettingsService;
+    yield* settings.updateSettings({ guestSharingLanOnly: true });
+    assert.equal((yield* Effect.flip(guestShares.check(token))).reason, "inactive");
+    // Even on the owner's network a tunnel link's session stays paused.
+    yield* Ref.set(lanOrigin, LAN);
+    assert.isTrue(Exit.isFailure(yield* Effect.exit(asLanGuest(guestShares.check(token)))));
+    // The open stream ends at the next access check.
+    yield* TestClock.adjust("30 seconds");
+    yield* Fiber.join(collecting);
+    // Turning LAN-only off restores the paused link.
+    yield* settings.updateSettings({ guestSharingLanOnly: false });
+    assert.isTrue(Exit.isSuccess(yield* Effect.exit(asLanGuest(guestShares.check(token)))));
+  }).pipe(Effect.provide(layerTest)),
+);
+
 it.effect(
   "opens a tunnel link at the owner's network address once the tunnel stops serving it",
   () =>

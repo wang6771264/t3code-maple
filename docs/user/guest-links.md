@@ -5,6 +5,7 @@ Share a single thread with a teammate in their browser—no account required. Gu
 ## Prerequisites and sharing
 
 - Enable **Settings → Labs → Guest links** on the host machine (turning it off pauses all active guest links on that machine).
+- To keep guest links on your own network only, also enable **LAN-only guest links**. While it is on, new links use only the network address, links made through T3 Connect stop working, and creating a link fails if the server is not reachable from other devices on your network.
 - Keep the host reachable for the guest in one of two ways:
   - Link the host to [T3 Connect](./remote-access.md) and keep it online while the guest uses the link.
   - Or run the host as the `t3` server (for example `t3 serve --lan`) on the same network as the guest. Without T3 Connect, the link opens only on that network and is not encrypted.

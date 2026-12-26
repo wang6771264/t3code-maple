@@ -637,6 +637,15 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta share guest invite link teammate watch t3 connect tunnel")],
   },
   {
+    // Shown only while guest links are on, so search lands on the switch that turns them on.
+    id: "guest-links-lan-only",
+    title: msg("LAN-only guest links"),
+    to: "/settings/labs",
+    targetId: "guest-links",
+    scope: "environment-defaults",
+    searchTerms: [msg("beta guest link local network lan only disable external t3 connect")],
+  },
+  {
     id: "workflows-beta",
     title: msg("Workflows"),
     to: "/settings/labs",
